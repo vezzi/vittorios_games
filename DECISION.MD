@@ -18,4 +18,6 @@ I casi di errore, i tempi esatti e le prove sul Mac sono nel [piano Parla](docs/
 
 ## La narrazione usa registrazioni pronte da riprodurre
 
-**In uso.** Le scene riproducono i 31 MP3 inclusi in [`assets/voce`](pimpa/dist/assets/voce), anche offline. Ogni traccia contiene la battuta e l’indicazione di gioco di `PimpaStories.storyFor()`. Per la nuova voce italiana abbiamo generato i file in locale con Kokoro v1.0, voce Sara (`if_sara`), a velocità `0.92`, e li abbiamo normalizzati allo stesso livello di ascolto. [Kokoro-82M e voci](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)
+**In uso.** Le scene riproducono i 31 MP3 inclusi in [`assets/voce`](pimpa/dist/assets/voce), anche offline. Ogni traccia contiene la battuta e l’indicazione di gioco di `PimpaStories.storyFor()`.
+
+La narratrice è la voce B, «Fiaba giocosa». La traccia della strega è il riferimento, ricreato in locale con Qwen3-TTS VoiceDesign e seed `309`. Le altre tracce sono state generate con Qwen3-TTS Base a partire dallo stesso riferimento. Il volume è normalizzato a −19 LUFS. [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)

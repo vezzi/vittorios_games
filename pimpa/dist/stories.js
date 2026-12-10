@@ -6,7 +6,7 @@
     4: "Il corvo Nicola ti passa il dado.",
     5: "Ecco le caramelle!",
     7: "Il pipistrello ti prende in volo.",
-    9: "Ops! Sei inciampato nella zucca.",
+    9: "Ops! La zucca ti ha fatto cadere.",
     11: "La ragnatela ti trattiene qui.",
     12: "Eccoti nella caverna!",
     14: "Il fantasma ti invita al castello.",
@@ -16,7 +16,7 @@
     22: "Il portone del castello è aperto!",
     25: "Arriva il drago! Prendi il dado per scappare.",
     27: "La zucca ride e ti fa volare!",
-    29: "La strega ti regala un dolcetto.",
+    29: "Vittorio, guarda! La strega ti porge una caramella.",
     30: "Sali sulla nave del pirata.",
     31: "La maga ti accoglie. Hai vinto!",
   };
@@ -39,6 +39,7 @@
           : effect < n
             ? `Torna alla casella ${effect}.`
             : `Vai alla casella ${effect}.`;
+      if (n === 29) story.cue = "E adesso, tieniti forte… si vola fino alla casella 5!";
       story.button =
         effect === PimpaGame.finish
           ? "Vola all’arrivo"
