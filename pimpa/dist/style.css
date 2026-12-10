@@ -696,16 +696,15 @@ body {
   background: #edf2e4;
   color: #254d41;
 }
-.voice-button:not(:disabled):not([aria-disabled="true"]):hover {
+.voice-button:not(:disabled):not([aria-pressed="true"]):hover {
   background: #ddebd6;
 }
 .voice-button:disabled {
   opacity: 0.62;
 }
-.voice-button[aria-disabled="true"] {
+.voice-button[aria-pressed="true"] {
   background: #254d41;
   color: #fffdf7;
-  cursor: default;
 }
 .voice-status,
 .voice-note {

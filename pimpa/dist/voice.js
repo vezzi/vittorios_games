@@ -1,30 +1,36 @@
 (() => {
   "use strict";
   const language = "it-IT";
-  const limit = 4000;
-  const phrases = Object.freeze({ roll: "lancia il dado", move: "muovi" });
+  const phrases = Object.freeze({
+    roll: ["tira il dado", "lancia il dado"],
+    move: ["muovi", "muoviti", "avanza", "vai avanti"],
+    continue: ["continua"],
+  });
+  const idleMs = 30000;
+  const replyMs = 10000;
+  const question = "Vuoi continuare a giocare?";
+  const closing = "Chiudo il microfono.";
 
   function normalize(transcript) {
-    return transcript
-      .toLowerCase()
-      .trim()
-      .replace(/[\p{P}\s]+$/u, "")
-      .replace(/\s+/g, " ");
+    return transcript.toLowerCase().trim().replace(/[\p{P}\s]+$/u, "").replace(/\s+/g, " ");
   }
 
   function abort(recognition) {
     try {
       recognition.abort();
     } catch {
-      // A browser-side failure to abort must not block the game controls.
+      // The browser may already have released the microphone.
     }
   }
 
   function create({ onStatus, onCommand, browser = globalThis }) {
     const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     const supported = typeof Recognition === "function";
-    let session = null;
+    let mode = "off";
+    let recognition = null;
     let local = false;
+    let deadline, deadlineTimer, restartTimer;
+    let utterance = null, speechTimer;
 
     async function preferLocal() {
       try {
@@ -41,97 +47,162 @@
       return local;
     }
 
-    function finish(attempt, status, ended = false) {
-      if (session !== attempt) return false;
-      session = null;
-      browser.clearTimeout(attempt.timer);
-      if (!ended) abort(attempt.recognition);
-      onStatus(status);
-      return true;
+    function releaseMic() {
+      browser.clearTimeout(restartTimer);
+      const old = recognition;
+      recognition = null;
+      if (old) abort(old);
     }
 
-    function isLive(attempt) {
-      if (session !== attempt) return false;
-      if (browser.performance.now() < attempt.deadline) return true;
-      finish(attempt, "empty");
-      return false;
+    function stopSpeaking() {
+      if (!utterance) return;
+      utterance = null;
+      browser.clearTimeout(speechTimer);
+      browser.speechSynthesis.cancel();
     }
 
-    function start(action) {
-      if (session || !supported || !Object.hasOwn(phrases, action)) return;
-
-      const deadline = browser.performance.now() + limit;
-      let recognition;
-      try {
-        recognition = new Recognition();
-        recognition.lang = language;
-        recognition.continuous = false;
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-        if (local) recognition.processLocally = true;
-      } catch {
-        onStatus("unavailable");
+    function speak(text, done) {
+      const synth = browser.speechSynthesis;
+      if (!synth || !browser.SpeechSynthesisUtterance) {
+        done?.();
         return;
       }
+      const line = new browser.SpeechSynthesisUtterance(text);
+      line.lang = language;
+      utterance = line;
+      function finish() {
+        if (utterance !== line) return;
+        utterance = null;
+        browser.clearTimeout(speechTimer);
+        done?.();
+      }
+      line.onend = line.onerror = finish;
+      // Some engines never signal completion if audio output is unavailable.
+      speechTimer = browser.setTimeout(() => {
+        stopSpeaking();
+        done?.();
+      }, 6000);
+      try {
+        synth.speak(line);
+      } catch {
+        finish();
+      }
+    }
 
-      const attempt = { recognition, deadline };
-      session = attempt;
-      recognition.onaudiostart = () => {
-        // A delayed microphone permission can outlive this attempt.
-        if (session !== attempt) abort(recognition);
-        else if (isLive(attempt)) onStatus("listening");
-      };
-      recognition.onaudioend = () => {
-        if (isLive(attempt)) onStatus("processing");
-      };
-      recognition.onresult = (event) => {
-        if (!isLive(attempt)) return;
-        const result = event.results[event.resultIndex];
-        if (!result?.isFinal) return;
-        const matches = normalize(result[0]?.transcript ?? "") === phrases[action];
-        if (finish(attempt, matches ? "idle" : "unrecognized") && matches) {
+    function stop(status) {
+      mode = "off";
+      browser.clearTimeout(deadlineTimer);
+      releaseMic();
+      stopSpeaking();
+      onStatus(status);
+    }
+
+    function closeMic() {
+      stop("closed");
+      speak(closing);
+    }
+
+    function armDeadline(ms) {
+      browser.clearTimeout(deadlineTimer);
+      deadline = browser.performance.now() + ms;
+      deadlineTimer = browser.setTimeout(expire, ms);
+    }
+
+    function expire() {
+      if (mode === "confirming") {
+        closeMic();
+      } else if (mode === "playing") {
+        mode = "asking";
+        browser.clearTimeout(deadlineTimer);
+        releaseMic();
+        onStatus("asking");
+        speak(question, () => {
+          mode = "confirming";
+          armDeadline(replyMs);
+          onStatus("confirming");
+          listen();
+        });
+      }
+    }
+
+    function handlePhrase(phrase) {
+      if (mode === "confirming") {
+        if (["sì", "si", "yes"].includes(phrase)) {
+          mode = "playing";
+          armDeadline(idleMs);
+          onStatus("listening");
+        } else if (phrase === "no") {
+          closeMic();
+        }
+      } else {
+        const action = Object.keys(phrases).find(key => phrases[key].includes(phrase));
+        if (action) {
+          armDeadline(idleMs);
           onCommand(action);
         }
-      };
-      recognition.onnomatch = () => {
-        if (isLive(attempt)) finish(attempt, "unrecognized");
-      };
-      recognition.onerror = ({ error }) => {
-        if (!isLive(attempt)) return;
-        const status = {
-          "no-speech": "empty",
-          "not-allowed": "denied",
-          aborted: "idle",
-        }[error] || "unavailable";
-        finish(attempt, status, true);
-      };
-      recognition.onend = () => finish(attempt, "empty", true);
+      }
+    }
 
-      attempt.timer = browser.setTimeout(
-        () => finish(attempt, "empty"),
-        Math.max(0, Math.ceil(deadline - browser.performance.now())),
-      );
-      onStatus("starting");
-      if (!isLive(attempt)) return;
+    function listen() {
       try {
-        recognition.start();
+        const mic = new Recognition();
+        recognition = mic;
+        mic.lang = language;
+        mic.continuous = true;
+        mic.interimResults = false;
+        mic.maxAlternatives = 1;
+        if (local) mic.processLocally = true;
+        let nextFinal = 0;
+        mic.onaudiostart = () => {
+          if (mic !== recognition) abort(mic);
+          else if (mode === "playing") onStatus("listening");
+        };
+        mic.onresult = ({ resultIndex, results }) => {
+          for (let i = Math.max(resultIndex, nextFinal); i < results.length; i++) {
+            if (mic !== recognition) return;
+            if (browser.performance.now() >= deadline) {
+              expire();
+              return;
+            }
+            if (!results[i].isFinal) continue;
+            nextFinal = i + 1;
+            handlePhrase(normalize(results[i][0]?.transcript ?? ""));
+          }
+        };
+        mic.onerror = ({ error }) => {
+          if (mic !== recognition || error === "no-speech") return;
+          const denied = error === "not-allowed" || error === "service-not-allowed";
+          stop(denied ? "denied" : "unavailable");
+        };
+        mic.onend = () => {
+          if (mic !== recognition) return;
+          recognition = null;
+          // Even a continuous recognizer can end during a quiet turn.
+          restartTimer = browser.setTimeout(listen, 200);
+        };
+        mic.start();
       } catch {
-        finish(attempt, "unavailable");
+        stop("unavailable");
       }
     }
 
     return {
       supported,
-      get active() {
-        return session !== null;
-      },
+      get active() { return mode !== "off"; },
       preferLocal,
-      start,
+      start() {
+        if (!supported || mode !== "off") return;
+        stopSpeaking();
+        mode = "playing";
+        armDeadline(idleMs);
+        onStatus("starting");
+        listen();
+      },
       cancel() {
-        if (session) finish(session, "idle");
+        if (mode !== "off" || utterance) stop("idle");
       },
     };
   }
 
-  globalThis.PimpaVoice = { create, phrases };
+  globalThis.PimpaVoice = { create, phrases, question, closing };
 })();

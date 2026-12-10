@@ -94,10 +94,14 @@
 
   let audio;
   let busy = false;
+  let micStatus = "idle";
   const voice = PimpaVoice.create({
-    onStatus: showVoiceStatus,
-    onCommand: (action) => {
-      if (canSpeak()) command(action);
+    onStatus(status) {
+      micStatus = status;
+      renderVoice();
+    },
+    onCommand(action) {
+      if (canSpeak() && action === game.phase) command(action);
     },
   });
 
@@ -148,23 +152,21 @@
     );
   }
   function renderVoice() {
-    voiceButton.disabled = !voice.supported || !canSpeak();
-    if (voice.active) voiceButton.setAttribute("aria-disabled", "true");
-    else voiceButton.removeAttribute("aria-disabled");
-  }
-  function showVoiceStatus(status) {
-    const phrase = PimpaVoice.phrases[game.phase];
-    voiceStatus.textContent = {
+    voiceButton.disabled = !voice.supported || (!voice.active && !canSpeak());
+    voiceButton.setAttribute("aria-pressed", String(voice.active));
+    const phrase = PimpaVoice.phrases[game.phase]?.[0];
+    const hint = canSpeak() ? `Di’ «${phrase}».` : "La modalità vocale è attiva.";
+    const message = {
       idle: "",
       starting: "Attivazione del microfono…",
-      listening: `Ti ascolto… Di’ «${phrase}».`,
-      processing: "Sto capendo…",
-      empty: "Tocca Parla per riprovare.",
-      unrecognized: `Prova a dire «${phrase}».`,
+      listening: hint,
+      asking: PimpaVoice.question,
+      confirming: "Rispondi «sì» o «no».",
+      closed: "Microfono chiuso.",
       denied: "Microfono bloccato. Puoi usare i pulsanti.",
       unavailable: "Voce non disponibile. Puoi usare i pulsanti.",
-    }[status];
-    renderVoice();
+    }[micStatus];
+    if (voiceStatus.textContent !== message) voiceStatus.textContent = message;
   }
   function render() {
     const current = game.players[game.active];
@@ -401,7 +403,6 @@
           }));
         if (!roster.length) return;
         game = restart ? newGame(roster) : editPlayers(game, roster);
-        if (voice.supported) voiceStatus.textContent = "";
         save();
         render();
         modal.close();
@@ -574,8 +575,6 @@
     if (action !== game.phase || !["roll", "move"].includes(action))
       return false;
     busy = true;
-    voice.cancel();
-    if (voice.supported) voiceStatus.textContent = "";
     lockControls(true);
     try {
       if (action === "roll") {
@@ -618,7 +617,9 @@
   $("play-button").onclick = () =>
     game.phase === "won" ? showVictory() : command(game.phase);
   voiceButton.addEventListener("click", (event) => {
-    if (event.isTrusted && canSpeak()) voice.start(game.phase);
+    if (!event.isTrusted) return;
+    if (voice.active) voice.cancel();
+    else if (canSpeak()) voice.start();
   });
   modal.addEventListener("close", renderVoice);
   document.addEventListener("visibilitychange", () => {
@@ -691,7 +692,7 @@
       voiceNote.hidden = local;
     });
   } else {
-    showVoiceStatus("unavailable");
+    micStatus = "unavailable";
   }
   render();
   lockControls(true);
