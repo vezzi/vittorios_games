@@ -98,8 +98,8 @@
     }
 
     function closeMic() {
-      stop("closed");
-      speak(closing);
+      stop("closing");
+      speak(closing, () => onStatus("closed"));
     }
 
     function armDeadline(ms) {

@@ -6,11 +6,13 @@
 
 ## Ogni modalità di input usa le stesse azioni di turno
 
-**In uso.** `game.js` definisce le regole. `app.js` coordina salvataggi, animazioni e scene tramite `command(action)`. Il pulsante del turno, la plancia e Parla usano questo percorso, così la partita applica i controlli di fase e di concorrenza sempre nello stesso punto.
+**In uso.** `game.js` definisce le regole. `app.js` coordina salvataggi, animazioni e scene tramite `command(action)`. Il pulsante del turno, la plancia e i comandi vocali usano questo percorso, così la partita applica i controlli di fase e di concorrenza sempre nello stesso punto.
 
-## Parla usa il riconoscimento del browser per una frase
+## Gioca a voce resta attivo per tutta la partita
 
-**In uso.** Il giocatore attiva **Parla** nel pannello del turno. Il primo risultato finale chiude la sessione, con una scadenza di quattro secondi dall’attivazione. Il gioco esegue solo «lancia il dado» o «muovi», nella fase corrispondente. I pulsanti esistenti restano disponibili per giocare in qualsiasi browser supportato dal gioco.
+**In uso.** Una sola attivazione permette di lanciare, muovere e chiudere le scene anche nei turni dei giocatori successivi. La selezione dei partecipanti offre la stessa opzione del pannello di gioco. La modalità vocale si spegne quando la scheda passa in secondo piano e alla fine della partita.
+
+Il gioco chiede conferma dopo 30 secondi senza una frase di gioco. La domanda e l’annuncio di chiusura usano la sintesi vocale italiana del browser anche con i suoni di scena disattivati. L’ascolto della risposta inizia dopo la domanda e dura dieci secondi.
 
 Il riconoscimento italiano sul dispositivo ha la precedenza quando il browser lo dichiara disponibile. Altrimenti si usa il riconoscimento integrato del browser, che può elaborare l’audio online. Il gioco comunica questa possibilità e usa il normale permesso del browser. La funzione opera senza OpenAI, chiavi API o servizi aggiuntivi gestiti dal progetto. [Web Speech API](https://webaudio.github.io/web-speech-api/)
 

@@ -160,6 +160,14 @@ dialog[open] {
   width: 42px;
   height: 42px;
 }
+.setup-voice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  font-weight: 700;
+}
+.setup-voice input,
 .roster-row input[type="checkbox"] {
   width: 21px;
   height: 21px;
@@ -1319,6 +1327,7 @@ body {
 .story-outcome { gap: 8px; margin-top: 8px; min-height: 36px; font-weight: 700; }
 #story-symbol { height: 31px; min-width: 31px; padding: 0 4px; font-size: 1.1rem; }
 #story-place img { height: 36px; width: 38px; display: block; object-fit: contain; }
+#story-voice-status { padding-inline: 18px; }
 .story-controls { gap: 6px; padding: 8px 14px 15px; }
 .story-controls button {
   justify-content: center; gap: 5px; min-height: 42px; border-radius: 9px;

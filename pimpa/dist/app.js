@@ -101,7 +101,12 @@
       renderVoice();
     },
     onCommand(action) {
-      if (canSpeak() && action === game.phase) command(action);
+      if (document.hidden || modal.open) return;
+      if (action === "continue") {
+        if (arrival.open) arrival.close();
+      } else {
+        command(action);
+      }
     },
   });
 
@@ -161,12 +166,19 @@
       starting: "Attivazione del microfono…",
       listening: hint,
       asking: PimpaVoice.question,
-      confirming: "Rispondi «sì» o «no».",
+      confirming: `${PimpaVoice.question} Rispondi «sì» o «no».`,
+      closing: PimpaVoice.closing,
       closed: "Microfono chiuso.",
       denied: "Microfono bloccato. Puoi usare i pulsanti.",
       unavailable: "Voce non disponibile. Puoi usare i pulsanti.",
     }[micStatus];
     if (voiceStatus.textContent !== message) voiceStatus.textContent = message;
+    const storyHint = micStatus === "listening" ? "Di’ «continua» per proseguire." : message;
+    const storyStatus = $("story-voice-status");
+    const showInStory = voice.active || micStatus === "closing";
+    const storyMessage = showInStory ? storyHint : "";
+    if (storyStatus.textContent !== storyMessage) storyStatus.textContent = storyMessage;
+    $("story-voice").muted = ["asking", "confirming", "closing"].includes(micStatus);
   }
   function render() {
     const current = game.players[game.active];
@@ -329,6 +341,7 @@
     [
       "Scegli da uno a quattro personaggi. Puoi dare a ogni giocatore il suo nome.",
       "Quando è il tuo turno, lancia il dado. Guarda i puntini e premi “Muovi” per avanzare di altrettante caselle.",
+      "Con Gioca a voce puoi dire «tira il dado», «muovi» e, durante una scena, «continua». Per muovere vanno bene anche «muoviti», «avanza» e «vai avanti».",
       "Sulle caselle speciali segui le istruzioni. Il gioco applica anche l’effetto della casella di destinazione e ricorda i turni da saltare.",
       "Vince chi raggiunge la maga dopo la casella 30. Se il dado dà più passi del necessario, ti fermi all’arrivo.",
     ].forEach((t) => steps.append(el("li", "", t)));
@@ -384,6 +397,19 @@
       inputs.push({ id, check, input, row });
       check.addEventListener("change", sync);
     }
+    const useVoice = el("input");
+    if (voice.supported) {
+      useVoice.type = "checkbox";
+      useVoice.checked = voice.active;
+      const label = el("label", "setup-voice");
+      label.append(useVoice, document.createTextNode("Gioca a voce"));
+      body.append(label);
+      const help = el("p", "voice-note", "Di’ «tira il dado», «muovi» o «continua».");
+      if (!voiceNote.hidden) help.append(" " + voiceNote.textContent);
+      help.id = "setup-voice-help";
+      useVoice.setAttribute("aria-describedby", help.id);
+      body.append(help);
+    }
     if (restart && (game.turns || game.phase === "move"))
       body.append(
         el(
@@ -406,6 +432,7 @@
         save();
         render();
         modal.close();
+        if (useVoice.checked && canSpeak()) voice.start();
         announce(`Tocca a ${game.players[game.active].name}.`);
       },
       restart ? "flag" : "people",

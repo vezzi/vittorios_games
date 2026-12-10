@@ -32,9 +32,17 @@ La partita si salva nel browser. Per riprenderla, usa lo stesso browser e lo ste
 
 ### Comandi vocali
 
-Quando il gioco aspetta un lancio o uno spostamento, tocca **Parla** e pronuncia «lancia il dado» o «muovi», secondo il suggerimento. Il microfono si apre con il tocco e l’ascolto termina alla prima frase riconosciuta o dopo quattro secondi. Tocca di nuovo **Parla** per un altro comando.
+Seleziona **Gioca a voce** mentre scegli i giocatori, oppure attivalo dal pannello del turno. Al primo utilizzo concedi al browser il permesso di usare il microfono. Basta attivarlo una volta per tutta la partita, anche quando cambia il giocatore.
 
-Al primo utilizzo il browser può chiedere il permesso di usare il microfono. Se scadono i quattro secondi mentre concedi il permesso, tocca di nuovo **Parla**. Se il riconoscimento italiano sul dispositivo è disponibile, il gioco lo preferisce. Altrimenti il servizio del browser può elaborare la voce online. Se **Parla** non è disponibile o il microfono è bloccato, puoi giocare con i pulsanti, il dado e la pedina. Il gioco normale funziona anche offline.
+| Per | Di’ |
+| --- | --- |
+| Lanciare il dado | «Tira il dado» oppure «lancia il dado» |
+| Muovere la pedina dopo il lancio | «Muovi», «muoviti», «avanza» oppure «vai avanti» |
+| Proseguire subito da una scena di arrivo | «Continua» |
+
+Dopo 30 secondi senza un comando di gioco sentirai «Vuoi continuare a giocare?». Rispondi «sì» entro dieci secondi dalla fine della domanda per proseguire. Con «no» o senza risposta, il gioco dice «Chiudo il microfono» e disattiva l’ascolto. La partita resta al suo posto. Puoi riattivare **Gioca a voce** in qualsiasi turno o premere di nuovo il pulsante per spegnerlo.
+
+Il gioco preferisce il riconoscimento italiano sul dispositivo quando è disponibile. Altrimenti il browser può elaborare la voce online. Se il microfono è bloccato o il browser non supporta il riconoscimento, puoi usare i pulsanti, il dado e la pedina.
 
 [Guarda il percorso dall’alto](pimpa/dist/assets/illustrazioni-tabellone.webp)
 
@@ -43,6 +51,6 @@ Al primo utilizzo il browser può chiedere il permesso di usare il microfono. Se
 ## Sviluppo
 
 - [Piano Parla](docs/plans/PARLA.md) con obiettivi, criteri di accettazione e risultati delle verifiche.
-- [Architettura](ARCHITECTURE.MD) con il funzionamento del gioco e l’integrazione di Parla.
+- [Architettura](ARCHITECTURE.MD) con il funzionamento del gioco e l’integrazione dei comandi vocali.
 - [Decisioni di progetto](DECISION.MD) con le motivazioni delle scelte su avvio, regole e riconoscimento vocale.
 - [Guida ai test](docs/TESTING.md) con i comandi da eseguire e le verifiche da fare sul Mac.

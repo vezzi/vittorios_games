@@ -146,10 +146,11 @@ test("un no o dieci secondi senza sì chiudono il microfono e lo annunciano una 
     assert.equal(spoken[1].text, PimpaVoice.closing);
     assert.equal(reply.aborts, 1);
     assert.equal(voice.active, false);
-    assert.equal(statuses.at(-1), "closed");
+    assert.equal(statuses.at(-1), "closing");
     reply.result("sì");
     reply.onend();
     spoken[1].onend();
+    assert.equal(statuses.at(-1), "closed");
     advance(60000);
     assert.deepEqual(commands, []);
     assert.equal(recognitions.length, 2);
@@ -167,7 +168,7 @@ test("i risultati al limite dei 30 e 10 secondi scadono anche con timer in ritar
   advance(10000, false);
   recognitions[1].result("si");
   assert.deepEqual(commands, []);
-  assert.equal(statuses.at(-1), "closed");
+  assert.equal(statuses.at(-1), "closing");
   assert.equal(voice.active, false);
 });
 
@@ -187,7 +188,7 @@ test("le interruzioni naturali del browser non interrompono la modalità né rin
   assert.equal(recognitions.length, 4);
   advance(1);
   assert.equal(voice.active, false);
-  assert.equal(statuses.at(-1), "closed");
+  assert.equal(statuses.at(-1), "closing");
   assert.deepEqual(commands, []);
 });
 

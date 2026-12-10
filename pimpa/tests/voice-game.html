@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Prova di una partita a voce</title>
+<p id="result" role="status">Partita di prova in corso…</p>
+<iframe title="Partita di prova" style="width: 96vw; height: 80vh"></iframe>
+<script>
+  const frame = document.querySelector("iframe");
+  const report = document.getElementById("result");
+  const saved = new Map();
+  let mic, starts = 0, die = 1;
+
+  function installTestDevices(win) {
+    // Use this frame's in-memory save and simulated microphone only.
+    Object.defineProperty(win, "localStorage", { value: {
+      getItem: key => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+    } });
+    win.SpeechRecognition = class {
+      results = [];
+      start() { starts++; mic = this; this.onaudiostart(); }
+      abort() { mic = null; this.onend(); }
+    };
+    win.crypto.getRandomValues = bytes => bytes.fill(die - 1);
+    const match = win.matchMedia.bind(win);
+    win.matchMedia = query => query.includes("prefers-reduced-motion") ? { matches: true } : match(query);
+  }
+
+  function say(transcript) {
+    const resultIndex = mic.results.length;
+    mic.results.push(Object.assign([{ transcript }], { isFinal: true }));
+    mic.onresult({ resultIndex, results: mic.results });
+  }
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function until(condition, message) {
+    const start = performance.now();
+    while (!condition()) {
+      check(performance.now() - start < 10000, message);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
+
+  async function run() {
+    const url = new URL("../dist/", location.href);
+    const html = await (await fetch(url + "index.html")).text();
+    const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+    frame.srcdoc = html.replace("<head>", `<head><base href="${url}"><script>parent.installTestDevices(window)<\/script>`);
+    await loaded;
+    const doc = frame.contentDocument;
+    const id = name => doc.getElementById(name);
+    const state = () => JSON.parse(saved.get("pimpa.oca.v1"));
+    await until(() => id("scene-loading").hidden, "Il tavolo non è pronto");
+    id("new-game").click();
+    doc.querySelector(".roster-row input[type=text]").value = "Ada";
+    doc.querySelector(".setup-voice input").checked = true;
+    check(starts === 0, "Ascolto avviato prima della conferma dei giocatori");
+    doc.querySelector("#modal-body .primary").click();
+    check(starts === 1 && state().players[0].name === "Ada", "Avvio dalla configurazione");
+
+    // Two players, a skipped turn, an extra roll and two double landings.
+    const rolls = [1, 1, 6, 1, 6, 6, 3];
+    const scenes = [[1], [1], [7, 12], [2], [18], [24], [27, 31]];
+    const moves = ["muovi", "muoviti", "avanza", "vai avanti"];
+    for (const [turn, value] of rolls.entries()) {
+      die = value;
+      const player = state().active;
+      say("continua");
+      say("avanza");
+      check(state().phase === "roll", "Un comando fuori fase ha mosso la pedina");
+      say(turn % 2 ? "lancia il dado" : "tira il dado");
+      await until(() => state().phase === "move" && !id("play-button").disabled, "Lancio vocale");
+      say(moves[turn % moves.length]);
+      for (const n of scenes[turn]) {
+        await until(() => id("arrival").open && id("story-number").textContent === String(n), "Scena " + n);
+        say("tira il dado");
+        check(id("arrival").open, "Il lancio ha chiuso la scena");
+        say("continua");
+        check(!id("arrival").open, "Continua non ha chiuso la scena");
+      }
+      await until(() => state().turns === turn + 1 && !id("play-button").disabled, "Fine del turno");
+      check(state().players[player].position === scenes[turn].at(-1), "Destinazione errata");
+    }
+    check(state().phase === "won" && id("modal").open, "Festa di vittoria");
+    check(starts === 1 && mic === null, "Il microfono deve chiudersi alla vittoria");
+    report.textContent = "Prova superata. Sette turni, nove scene e vittoria con una sola attivazione.";
+  }
+
+  run().catch(error => { report.textContent = "Prova fallita. " + error.message; });
+</script>
+</html>
