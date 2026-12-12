@@ -8,7 +8,17 @@ Esegui questo comando dalla cartella principale con Node.js.
 node --test pimpa/tests/*.test.cjs
 ```
 
-[`journey.test.cjs`](../pimpa/tests/journey.test.cjs) controlla la coerenza tra percorso, selezione e scene, la presenza degli asset, i collegamenti tra caselle, la ripresa del viaggio in ogni fase e gli effetti speciali. Lo stesso comando esegue [`voice.test.cjs`](../pimpa/tests/voice.test.cjs). Entrambi funzionano senza browser o server locale.
+[`journey.test.cjs`](../pimpa/tests/journey.test.cjs) controlla la coerenza tra percorso, selezione e scene, la presenza degli asset, i collegamenti tra caselle, la ripresa del viaggio in ogni fase e gli effetti speciali. Lo stesso comando esegue [`voice.test.cjs`](../pimpa/tests/voice.test.cjs). [`recognition.test.cjs`](../pimpa/tests/recognition.test.cjs) verifica grammatica, conversione a 16 kHz, separazione delle frasi, esempi di pronuncia, isolamento del server e API simulata. La suite non apre il microfono, non contatta OpenAI e non richiede un server in ascolto.
+
+### Prova audio con il modello reale sul Mac
+
+Dopo aver avviato **Gioca a voce.command** almeno una volta per installare il modello, esegui il comando seguente con la voce italiana Alice di macOS e FFmpeg disponibili.
+
+```sh
+node pimpa/tests/voice-audio.mjs
+```
+
+La prova genera frasi con `say` in una cartella temporanea, esegue il riconoscimento a due velocità, verifica le negazioni e le conversazioni estranee e prova gli esempi personali. Riproduce inoltre i 31 MP3 nel rilevatore per verificare che la narrazione non chiuda le scene. Gli esempi sono sintetici. Per valutare la pronuncia di un bambino serve una prova con lui.
 
 ## Test automatici dei comandi vocali
 
@@ -18,7 +28,7 @@ Per provare una partita completa nel browser, servi la cartella `pimpa` (ad esem
 
 ## Prova sul Mac
 
-Per la verifica sul browser usa l’avvio locale descritto nel [README](../README.md#avvio-con-un-server-locale). Prima di avviare il server di prova, controlla la porta con `lsof -nP -iTCP:8766 -sTCP:LISTEN`. Se è già in uso, scegli una porta libera e usa lo stesso numero nei comandi e nell’indirizzo del browser. Al termine premi **Ctrl+C** nel terminale del server di prova, anche in caso di test fallito, e ripeti il controllo sulla porta scelta per confermare che sia spento.
+Per la verifica sul browser usa [il server vocale](../README.md#per-giocare-a-voce-sul-mac) con `node pimpa/server.mjs`. Prima di avviare il server di prova, controlla la porta con `lsof -nP -iTCP:8776 -sTCP:LISTEN`. Se è già in uso, scegli una porta libera e usa lo stesso numero nei comandi e nell’indirizzo del browser. Al termine premi **Ctrl+C** nel terminale del server di prova, anche in caso di test fallito, e ripeti il controllo sulla porta scelta per confermare che sia spento.
 
 Per la regressione del gioco, apri anche `pimpa/dist/index.html` dal Finder. Lancia dal pulsante e dal dado, muovi dal pulsante e dalla pedina e verifica che si apra la scena. Prova con l’audio italiano, ricarica una partita durante un viaggio e verifica che il turno venga completato una volta sola. Dal Finder prova anche senza connessione.
 
@@ -28,6 +38,9 @@ Usa il microfono effettivo del Mac e osserva l’indicatore del browser o di mac
 
 | Prova | Cosa osservare |
 | --- | --- |
+| Apri **Prova voce** e prova **Dado**, **Vai** e **Ancora** | La barra reagisce alla voce e le pedine restano al loro posto. Con **Impara la voce** attendi l’invito prima della seconda ripetizione. Prova anche **Cancella esempi**. |
+| Usa **Sul Mac** a rete scollegata, dopo il primo avvio | I comandi funzionano ancora. Prova anche «vai vai» e una negazione. |
+| Apri **API OpenAI** senza attivarla | Nessun invio al servizio. Per l’integrazione reale usa solo audio di prova autorizzato e un progetto con Zero Data Retention. Interrompi la rete e verifica il ritorno al modello sul Mac. |
 | Gioca un turno senza attivare **Gioca a voce** | Il microfono resta spento. |
 | Seleziona **Gioca a voce** nella configurazione e inizia una partita con due giocatori | Dopo il permesso, «tira il dado» lancia e «muoviti» muove. «Continua» chiude la scena. Completa il turno successivo senza toccare il computer. |
 | Prova «lancia il dado», «muovi», «avanza» e «vai avanti» | Ogni comando valido esegue l’azione corrispondente una volta sola. Durante le animazioni le regole del turno continuano ad applicarsi. |

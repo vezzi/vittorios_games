@@ -6,11 +6,22 @@ Giochi per Vittorio.
 
 Un gioco da tavolo in 3D per 1–4 persone sullo stesso schermo. La plancia illustrata segue il percorso del gioco di famiglia. Ogni arrivo apre una breve scena con la pedina di chi gioca. Il codice del gioco, il motore 3D, i caratteri e le immagini sono tutti nella cartella [pimpa/dist](pimpa/dist). Puoi giocare sul Mac anche senza connessione o account ChatGPT.
 
-### Avvio con un doppio clic
+### Per giocare a voce sul Mac
+
+1. Nel Finder fai doppio clic su [**Gioca a voce.command**](Gioca%20a%20voce.command). Lascia aperto il Terminale. Si apre [il tavolo con la voce](http://127.0.0.1:8776/).
+2. Premi **Gioca a voce** e consenti il microfono. La barra verde si muove quando parli. Il gioco parte con **Sul Mac** e riconosce l’italiano senza inviare audio a internet.
+3. Prova **«dado»**, poi **«vai»** quando il dado si ferma. Per chiudere una scena di’ **«ancora»**. Puoi provare prima dal pulsante **Prova voce**.
+4. Alla fine premi **Ctrl+C** nel Terminale per spegnere il server.
+
+Servono Node.js 22 o successivo e Python 3. Al primo avvio il programma scarica circa 56 MB nella cache del Mac e verifica i file. In seguito il modello funziona offline finché la cache rimane disponibile. Dal Terminale puoi anche usare `node pimpa/server.mjs` e aprire l’indirizzo indicato. Se la porta è occupata, usa ad esempio `PORT=8778 node pimpa/server.mjs`.
+
+### Avvio statico con un doppio clic
 
 Nel Finder apri la cartella `pimpa`, poi `dist`, e fai doppio clic su **index.html**. Si aprirà nel browser. Tieni insieme i file di `dist` quando sposti il gioco.
 
-### Avvio con un server locale
+Il doppio clic su **index.html** e il server statico qui sotto permettono di usare le pedine, i pulsanti e la narrazione. Per i comandi vocali in questa versione serve un browser con il modello italiano già disponibile sul dispositivo. Per avere Vosk, le prove di pronuncia e l’API OpenAI usa **Gioca a voce.command**.
+
+### Avvio con un server statico
 
 Per usare un indirizzo fisso, apri il Terminale nella cartella principale del repository ed esegui questo comando con Python 3:
 
@@ -20,7 +31,7 @@ python3 -m http.server 8766 --bind 127.0.0.1 --directory pimpa/dist
 
 Apri [il gioco su questo computer](http://127.0.0.1:8766/). Il server accetta connessioni solo dal tuo Mac. Tieni aperto il Terminale mentre giocate e premi **Ctrl+C** per spegnere il server. Per giocare un altro giorno, rilancia lo stesso comando.
 
-La partita si salva nel browser. Per riprenderla, usa lo stesso browser e lo stesso metodo di avvio. L’apertura dal Finder e l’indirizzo del server locale hanno salvataggi separati.
+La partita si salva nel browser. Per riprenderla, usa lo stesso browser e lo stesso metodo di avvio. Il file aperto dal Finder, la porta 8766 e la porta 8776 hanno salvataggi separati.
 
 ### Come si gioca
 
@@ -36,13 +47,27 @@ Seleziona **Gioca a voce** mentre scegli i giocatori, oppure attivalo dal pannel
 
 | Per | Di’ |
 | --- | --- |
-| Lanciare il dado | «Tira il dado» oppure «lancia il dado» |
-| Muovere la pedina dopo il lancio | «Muovi», «muoviti», «avanza» oppure «vai avanti» |
-| Proseguire subito da una scena di arrivo | «Continua» |
+| Lanciare il dado | «Dado», «tira», «lancia il dado» |
+| Muovere la pedina dopo il lancio | «Vai», «vai vai», «muovi», «avanza», «vai avanti» |
+| Proseguire subito da una scena di arrivo | «Ancora», «continua», «avanti» |
 
-Dopo 30 secondi senza un comando di gioco sentirai «Vuoi continuare a giocare?». Rispondi «sì» entro dieci secondi dalla fine della domanda per proseguire. Con «no» o senza risposta, il gioco dice «Chiudo il microfono» e disattiva l’ascolto. La partita resta al suo posto. Puoi riattivare **Gioca a voce** in qualsiasi turno o premere di nuovo il pulsante per spegnerlo.
+Dopo 30 secondi senza un comando di gioco sentirai «Vuoi continuare a giocare?». Rispondi «sì» entro dieci secondi dalla fine della domanda per proseguire. Con «no» o senza risposta, il gioco dice «Chiudo il microfono» e disattiva l’ascolto. La partita resta al suo posto. Puoi riattivare **Gioca a voce** in qualsiasi turno o premere **Spegni voce** anche durante una scena.
 
-Il gioco preferisce il riconoscimento italiano sul dispositivo quando è disponibile. Altrimenti il browser può elaborare la voce online. Se il microfono è bloccato o il browser non supporta il riconoscimento, puoi usare i pulsanti, il dado e la pedina.
+### Se una parola è difficile
+
+Apri **Prova voce** e scegli **Dado**, **Vai** o **Ancora**. Premi **Prova microfono**, aspetta «Ti ascolto» e fai una prova senza muovere le pedine. Se «vai» è troppo breve, provate «vai vai» oppure «muovi».
+
+Per adattare il gioco a una pronuncia, seleziona la parola e premi **Impara la voce**. Falla ripetere due volte dalla stessa persona, aspettando il messaggio fra una volta e l’altra. Un segno di spunta identifica le parole imparate. Puoi insegnare tutte e tre le parole e provare di nuovo prima di premere **Attiva e gioca**. Il gioco confronta i suoni sul dispositivo. Conserva solo le caratteristiche acustiche in memoria, cancellabili con **Cancella esempi** o ricaricando la pagina.
+
+Se la barra non si muove, verifica il microfono selezionato in **Impostazioni di Sistema → Suono → Ingresso**, il permesso in **Privacy e sicurezza → Microfono** e il permesso del sito nel browser. Avvicina il microfono e abbassa l’audio del tavolo se la stanza è rumorosa. Il dado e le pedine restano sempre utilizzabili.
+
+### API OpenAI facoltativa
+
+Per giocare con Vittorio consigliamo **Sul Mac**. In **Prova voce → API OpenAI** un adulto può inserire una chiave API, confermare che il progetto abbia **Zero Data Retention** attivo e premere **Attiva API**. La conferma non modifica le impostazioni del progetto OpenAI. Vedi le [indicazioni di OpenAI per i minori](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance).
+
+La modalità API invia brevi segmenti audio a [GPT Transcribe](https://developers.openai.com/api/docs/guides/speech-to-text) e comporta costi API. Non serve un abbonamento ChatGPT. Se la richiesta fallisce, il gioco riprova sul Mac quando Vosk è pronto. Puoi tornare a **Sul Mac** in qualsiasi momento. La scelta API vale solo per la pagina aperta.
+
+Il server tiene la chiave inserita in memoria fino a **Rimuovi chiave** o allo spegnimento. Può anche leggere `OPENAI_API_KEY` dall’ambiente all’avvio. Non inserire chiavi nel codice o nei file del progetto. Anche con una chiave disponibile, ogni nuova pagina parte in locale.
 
 [Guarda il percorso dall’alto](pimpa/dist/assets/illustrazioni-tabellone.webp)
 

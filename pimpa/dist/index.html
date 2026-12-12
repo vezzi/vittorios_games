@@ -19,6 +19,10 @@
     <script defer src="table3d.js"></script>
     <script defer src="table-compatible.js"></script>
     <script defer src="stories.js"></script>
+    <script defer src="italian.js"></script>
+    <script defer src="pronunciation.js"></script>
+    <script defer src="microphone.js"></script>
+    <script defer src="voice-settings.js"></script>
     <script defer src="voice.js"></script>
     <script defer src="app.js"></script>
   </head>
@@ -112,8 +116,12 @@
                 Gioca a voce
               </button>
             </div>
+            <div class="mic-level" id="turn-meter" aria-hidden="true" hidden><span id="turn-level"></span></div>
             <p id="voice-status" class="voice-status" role="status"></p>
-            <p id="voice-note" class="voice-note" hidden>Il browser può elaborare la voce online.</p>
+            <div class="voice-strip">
+              <span id="voice-note" class="voice-note"></span>
+              <button id="voice-settings" class="text-button" type="button">Prova voce</button>
+            </div>
           </div>
         </section>
         <section class="players-panel panel" aria-labelledby="players-title">
@@ -148,6 +156,48 @@
       aria-atomic="true"
     ></div>
     <dialog id="modal"><div class="dialog-body" id="modal-body"></div></dialog>
+    <dialog id="voice-dialog" aria-labelledby="voice-title">
+      <div class="dialog-body">
+        <div class="dialog-top">
+          <h2 id="voice-title">Giochiamo a voce</h2>
+          <button type="button" class="icon-button" id="voice-close" aria-label="Chiudi"><i data-icon="close"></i></button>
+        </div>
+        <p id="launcher-guide" class="dialog-intro" hidden>Per usare il modello italiano o l’API OpenAI, apri <strong>Gioca a voce.command</strong> dal Finder nella cartella del gioco.</p>
+        <div id="voice-options">
+          <div class="engine-picker" role="group" aria-label="Riconoscimento in italiano">
+            <button type="button" id="engine-local" aria-pressed="true">Sul Mac</button>
+            <button type="button" id="engine-api" aria-pressed="false">API OpenAI</button>
+          </div>
+          <div id="api-options" hidden>
+            <p>GPT Transcribe invia brevi frasi a OpenAI a pagamento. Per i bambini serve un progetto con <strong>Zero Data Retention</strong> attivo. Se hai dubbi, scegli «Sul Mac».</p>
+            <label id="key-label">Chiave API per questa sessione
+              <input id="api-key" type="password" autocomplete="off" spellcheck="false" maxlength="512">
+            </label>
+            <label class="zdr"><input id="api-consent" type="checkbox">Confermo che il progetto ha Zero Data Retention attivo e autorizzo l’invio dell’audio.</label>
+            <button type="button" id="api-enable" class="secondary">Attiva API</button>
+            <button type="button" id="api-remove" class="text-button" hidden>Rimuovi chiave</button>
+          </div>
+          <p id="engine-status" role="status"></p>
+          <section class="practice">
+            <h3>Prova senza muovere le pedine</h3>
+            <div class="word-choices" role="group" aria-label="Scegli una parola">
+              <button data-word="roll" aria-pressed="true"><i data-icon="die"></i>Dado</button>
+              <button data-word="move" aria-pressed="false"><i data-icon="footprint"></i>Vai</button>
+              <button data-word="continue" aria-pressed="false"><i data-icon="again"></i>Ancora</button>
+            </div>
+            <div class="mic-level" aria-hidden="true"><span id="mic-level"></span></div>
+            <p id="practice-status" role="status"></p>
+            <div class="practice-actions">
+              <button type="button" id="practice-start" class="secondary">Prova microfono</button>
+              <button type="button" id="teach" class="secondary">Impara la voce</button>
+            </div>
+            <p class="voice-note">Con «Impara la voce» ripeti la parola due volte. Gli esempi restano solo in questa pagina fino alla ricarica. Nessun audio salvato.</p>
+            <button type="button" id="forget" class="text-button" hidden>Cancella esempi</button>
+          </section>
+        </div>
+        <button id="voice-play" class="primary" type="button">Attiva e gioca</button>
+      </div>
+    </dialog>
     <dialog id="arrival" aria-labelledby="story-title" aria-describedby="story-line story-cue">
       <header class="story-head">
         <span class="story-token" aria-label="Casella"><b id="story-number"></b></span>
@@ -162,7 +212,10 @@
       <div class="story-copy"><p id="story-line"></p>
         <div class="story-outcome"><span id="story-symbol"></span><span id="story-cue"></span><span id="story-place"></span></div>
       </div>
-      <p id="story-voice-status" class="voice-status" role="status"></p>
+      <div class="story-listening">
+        <p id="story-voice-status" class="voice-status" role="status"></p>
+        <button id="story-voice-off" type="button" class="text-button" hidden>Spegni voce</button>
+      </div>
       <footer class="story-controls">
         <button id="story-replay" type="button"><i data-icon="restart"></i>Rivedi</button>
         <button id="story-pause" type="button"></button>

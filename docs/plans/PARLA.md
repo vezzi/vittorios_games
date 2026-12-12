@@ -2,6 +2,10 @@
 
 Il giocatore seleziona **Gioca a voce** durante la configurazione o dal pannello del turno. L’ascolto accompagna tutti i giocatori fino alla vittoria. La [guida al gioco](../../README.md#comandi-vocali) elenca le frasi utilizzabili.
 
+## Riconoscimento con modello
+
+La versione per Mac parte da **Gioca a voce.command** e usa Vosk in italiano. Le tre parole più brevi sono «dado», «vai» e «ancora». In **Prova voce** si può provare una parola o insegnarne la pronuncia con due esempi temporanei. L’alternativa API OpenAI richiede attivazione esplicita nella pagina.
+
 ## Verifiche
 
 - Una sola attivazione permette di completare lancio, movimento, scene e cambio turno. «Continua» permette anche di passare dalla prima scena di uno spostamento speciale alla successiva.
@@ -11,7 +15,7 @@ Il giocatore seleziona **Gioca a voce** durante la configurazione o dal pannello
 
 La [guida ai test](../TESTING.md) descrive le prove automatiche e le prove con il microfono del Mac.
 
-La suite Node ha superato tutti i 13 test. Nel browser integrato di Codex la prova con riconoscimento simulato ha completato sette turni e nove scene fino alla vittoria con una sola attivazione. La domanda e la risposta con il microfono fisico restano da verificare.
+La suite Node e la prova con Vosk sul Mac hanno superato le verifiche di comandi, conversazione estranea e narrazione. Nel browser integrato di Codex un flusso audio sintetico italiano ha attraversato AudioWorklet, rilevatore delle frasi e modello reale. Ha completato la prova di pronuncia e due turni, con spegnimento del microfono simulato durante la seconda scena. La prova separata con Web Speech simulato ha completato sette turni e nove scene fino alla vittoria. Restano da verificare la voce di Vittorio con il microfono fisico e una chiamata API reale.
 
 ## Storico della prima versione a pulsante
 

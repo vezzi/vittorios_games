@@ -17,10 +17,12 @@
       setItem: (key, value) => saved.set(key, value),
     } });
     win.SpeechRecognition = class {
+      static async available() { return "available"; }
       results = [];
       start() { starts++; mic = this; this.onaudiostart(); }
       abort() { mic = null; this.onend(); }
     };
+    win.SpeechRecognition.prototype.processLocally = true;
     win.crypto.getRandomValues = bytes => bytes.fill(die - 1);
     const match = win.matchMedia.bind(win);
     win.matchMedia = query => query.includes("prefers-reduced-motion") ? { matches: true } : match(query);

@@ -95,13 +95,24 @@
   let audio;
   let busy = false;
   let micStatus = "idle";
+  const settings = PimpaVoiceSettings.create({
+    pack: PimpaItalian, update: renderVoice,
+    play() { if (canSpeak()) voice.start(); },
+  });
   const voice = PimpaVoice.create({
+    localOnly: true, model: settings.model,
+    getPhase() {
+      if (document.hidden || modal.open || settings.open) return null;
+      if (arrival.open) return "continue";
+      return canSpeak() ? game.phase : null;
+    },
     onStatus(status) {
+      if (status === "fallback") return settings.fallback();
       micStatus = status;
       renderVoice();
     },
     onCommand(action) {
-      if (document.hidden || modal.open) return;
+      if (document.hidden || modal.open || settings.open) return;
       if (action === "continue") {
         if (arrival.open) arrival.close();
       } else {
@@ -153,27 +164,34 @@
   function canSpeak() {
     return (
       table && !busy && !game.journey && !document.hidden &&
-      !modal.open && !arrival.open && Object.hasOwn(PimpaVoice.phrases, game.phase)
+      !modal.open && !settings.open && !arrival.open && Object.hasOwn(PimpaVoice.phrases, game.phase)
     );
   }
   function renderVoice() {
-    voiceButton.disabled = !voice.supported || (!voice.active && !canSpeak());
+    voiceButton.disabled = !voice.active && !canSpeak();
+    $("turn-meter").hidden = !settings.model || !voice.active;
+    $("story-voice-off").hidden = !voice.active;
+    voiceButton.textContent = voice.active ? "Spegni voce" : "Gioca a voce";
+    $("voice-settings").disabled = !!busy || !table || game.phase === "won";
+    voiceNote.textContent = voice.supported ? settings.note : "Apri Gioca a voce.command";
     voiceButton.setAttribute("aria-pressed", String(voice.active));
-    const phrase = PimpaVoice.phrases[game.phase]?.[0];
-    const hint = canSpeak() ? `Di’ «${phrase}».` : "La modalità vocale è attiva.";
+    const phrase = PimpaVoice.phrases[arrival.open ? "continue" : game.phase]?.[0];
+    const hint = canSpeak() || arrival.open ? `Di’ «${phrase}».` : "Un momento…";
     const message = {
       idle: "",
       starting: "Attivazione del microfono…",
       listening: hint,
+      retry: canSpeak() && game.phase === "move" ? "Riprova. Di’ «vai vai» o «muovi»." : "Riprova. " + hint,
+      processing: "Ho sentito…",
       asking: PimpaVoice.question,
       confirming: `${PimpaVoice.question} Rispondi «sì» o «no».`,
       closing: PimpaVoice.closing,
       closed: "Microfono chiuso.",
-      denied: "Microfono bloccato. Puoi usare i pulsanti.",
-      unavailable: "Voce non disponibile. Puoi usare i pulsanti.",
+      denied: "Microfono bloccato. Consenti il microfono nel browser e riprova.",
+      unavailable: "Controlla il microfono o riapri Gioca a voce.command.",
     }[micStatus];
     if (voiceStatus.textContent !== message) voiceStatus.textContent = message;
-    const storyHint = micStatus === "listening" ? "Di’ «continua» per proseguire." : message;
+    const storyHint = micStatus === "listening" ? "Di’ «ancora» o «continua»." : message;
     const storyStatus = $("story-voice-status");
     const showInStory = voice.active || micStatus === "closing";
     const storyMessage = showInStory ? storyHint : "";
@@ -341,7 +359,7 @@
     [
       "Scegli da uno a quattro personaggi. Puoi dare a ogni giocatore il suo nome.",
       "Quando è il tuo turno, lancia il dado. Guarda i puntini e premi “Muovi” per avanzare di altrettante caselle.",
-      "Con Gioca a voce puoi dire «tira il dado», «muovi» e, durante una scena, «continua». Per muovere vanno bene anche «muoviti», «avanza» e «vai avanti».",
+      "Con Gioca a voce di’ «dado» per lanciare, «vai» per muovere e «ancora» per chiudere una scena. Puoi anche dire «tira il dado», «muovi» e «continua».",
       "Sulle caselle speciali segui le istruzioni. Il gioco applica anche l’effetto della casella di destinazione e ricorda i turni da saltare.",
       "Vince chi raggiunge la maga dopo la casella 30. Se il dado dà più passi del necessario, ti fermi all’arrivo.",
     ].forEach((t) => steps.append(el("li", "", t)));
@@ -404,7 +422,7 @@
       const label = el("label", "setup-voice");
       label.append(useVoice, document.createTextNode("Gioca a voce"));
       body.append(label);
-      const help = el("p", "voice-note", "Di’ «tira il dado», «muovi» o «continua».");
+      const help = el("p", "voice-note", "Di’ «dado», «vai» o «ancora».");
       if (!voiceNote.hidden) help.append(" " + voiceNote.textContent);
       help.id = "setup-voice-help";
       useVoice.setAttribute("aria-describedby", help.id);
@@ -497,10 +515,13 @@
     $("current-position").innerHTML = icon("flag");
     $("current-position").append(document.createTextNode(location(n)));
     $("dice-caption").textContent = cells[n].name;
-    await PimpaStories.show({
+    const sceneClosed = PimpaStories.show({
       cell: cells[n], player, anchor: table.screenPoint(n), icon,
       soundEnabled: () => sound, toggleSound,
     });
+    voice.resetPhase();
+    await sceneClosed;
+    voice.resetPhase();
   }
   function traceRoute(numbers, flying) {
     const host = $("scene");
@@ -598,10 +619,11 @@
   }
   // Buttons and future input adapters (e.g. gestures) use the same two commands.
   async function command(action) {
-    if (busy || modal.open || !table || document.hidden) return false;
+    if (busy || modal.open || settings.open || !table || document.hidden) return false;
     if (action !== game.phase || !["roll", "move"].includes(action))
       return false;
     busy = true;
+    voice.resetPhase();
     lockControls(true);
     try {
       if (action === "roll") {
@@ -638,14 +660,21 @@
       return true;
     } finally {
       busy = false;
+      voice.resetPhase();
       lockControls(false);
     }
   }
   $("play-button").onclick = () =>
     game.phase === "won" ? showVictory() : command(game.phase);
+  $("story-voice-off").onclick = () => voice.cancel();
+  $("voice-settings").onclick = () => {
+    voice.cancel();
+    settings.show(voice.supported);
+  };
   voiceButton.addEventListener("click", (event) => {
     if (!event.isTrusted) return;
     if (voice.active) voice.cancel();
+    else if (!voice.supported) settings.show(false);
     else if (canSpeak()) voice.start();
   });
   modal.addEventListener("close", renderVoice);
@@ -713,14 +742,7 @@
     move: () => command("move"),
   });
   renderSound();
-  if (voice.supported) {
-    voiceNote.hidden = false;
-    voice.preferLocal().then((local) => {
-      voiceNote.hidden = local;
-    });
-  } else {
-    micStatus = "unavailable";
-  }
+  if (!settings.model) voice.preferLocal().then(renderVoice);
   render();
   lockControls(true);
   const actions = {

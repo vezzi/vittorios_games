@@ -2,7 +2,7 @@
 
 ## Il gioco oggi
 
-Il gioco dell’oca di Pimpa è una pagina statica per 1–4 giocatori sullo stesso schermo. [`pimpa/dist`](pimpa/dist) contiene la versione giocabile e i file JavaScript da modificare. Il gioco si prova aprendo [`index.html`](pimpa/dist/index.html) dal Finder o tramite un server HTTP locale. La pagina carica gli script in ordine con `defer` e usa il motore Three.js incluso nel repository.
+Il gioco dell’oca di Pimpa è una pagina web per 1–4 giocatori sullo stesso schermo. [`pimpa/dist`](pimpa/dist) contiene la versione giocabile e i file JavaScript da modificare. Il gioco si prova aprendo [`index.html`](pimpa/dist/index.html) dal Finder o tramite un server HTTP locale. Per il riconoscimento con modello, [Gioca a voce.command](Gioca%20a%20voce.command) avvia [il server Node](pimpa/server.mjs) su 127.0.0.1 e apre il tavolo. La pagina carica gli script in ordine con `defer` e usa il motore Three.js incluso nel repository.
 
 | File | Responsabilità |
 | --- | --- |
@@ -12,7 +12,11 @@ Il gioco dell’oca di Pimpa è una pagina statica per 1–4 giocatori sullo ste
 | [`board.js`](pimpa/dist/board.js) | Deriva la geometria dalla disposizione delle caselle in `game.js`, identifica la casella toccata e associa le illustrazioni. |
 | [`table3d.js`](pimpa/dist/table3d.js) e [`table-compatible.js`](pimpa/dist/table-compatible.js) | Presentano lo stesso tavolo con WebGL e con una vista compatibile se WebGL fallisce. Usano le azioni fornite da `app.js` per clic su dado, pedina e caselle. |
 | [`stories.js`](pimpa/dist/stories.js) | Mostra le scene di arrivo, con animazioni, pausa, replay e audio italiano da [`assets/voce`](pimpa/dist/assets/voce). |
-| [`voice.js`](pimpa/dist/voice.js) | Riconosce i comandi italiani, mantiene attiva la modalità vocale e gestisce la domanda di inattività e la chiusura del microfono. |
+| [`voice.js`](pimpa/dist/voice.js) | Gestisce le fasi di ascolto, le scadenze, la sintesi e il riconoscitore locale del browser nella versione statica. |
+| [`italian.js`](pimpa/dist/italian.js) | Condivide lingua, frasi, varianti, negazioni e indicazioni per i modelli tra browser e Node. |
+| [`microphone.js`](pimpa/dist/microphone.js) e [`voice-worklet.js`](pimpa/dist/voice-worklet.js) | Acquisiscono audio mono, lo convertono in PCM a 16 kHz e isolano le frasi. |
+| [`voice-settings.js`](pimpa/dist/voice-settings.js) e [`pronunciation.js`](pimpa/dist/pronunciation.js) | Scelta del modello, prova del microfono e confronto acustico di due esempi per parola. |
+| [`server.mjs`](pimpa/server.mjs), [`recognition.mjs`](pimpa/voice/recognition.mjs) e [`local.py`](pimpa/voice/local.py) | Pagina locale, richieste di riconoscimento, processo Vosk residente e client dell’API di trascrizione. |
 | [`render_board.py`](pimpa/tools/render_board.py) | Rigenera la stampa della plancia e le texture WebGL usate all’apertura dal Finder. È uno strumento di sviluppo. |
 
 ## Turni e salvataggi
@@ -25,7 +29,14 @@ Il gioco dell’oca di Pimpa è una pagina statica per 1–4 giocatori sullo ste
 
 ## Comandi vocali
 
-Il giocatore abilita **Gioca a voce** nella configurazione dei partecipanti o dal pannello del turno. `voice.js` apre il riconoscitore italiano del browser, tratta ogni risultato finale una volta sola e riavvia l’ascolto se il servizio termina durante una pausa. `app.js` inoltra lancio e movimento a `command()`. «Continua» chiude la scena di arrivo aperta e lascia proseguire `playJourney()`, anche fra due caselle collegate.
+Il giocatore abilita **Gioca a voce** dalla configurazione o dal pannello del turno. Il server segnala alla pagina la disponibilità delle funzioni vocali tramite un elemento `meta`. La pagina statica conserva il percorso Web Speech solo se il browser dichiara disponibile l’italiano sul dispositivo.
+
+1. L’AudioWorklet produce blocchi da 20 ms. Il rilevatore adatta la soglia al rumore, conserva l’attacco della parola, attende 400 ms di pausa e scarta i suoni troppo brevi o continui. Ciascuna richiesta contiene al massimo 4,6 secondi di PCM. Durante gli spostamenti non si formano comandi.
+2. Il server accetta una frase per volta dalla propria origine. In locale Vosk usa un vocabolario italiano che comprende comandi, negazioni e distrattori. Per le frasi brevi la velocità di lettura viene ridotta all’85%. In modalità API il server costruisce un WAV in memoria per `gpt-transcribe`, con lingua e suggerimenti della fase. In caso di errore prova Vosk e segnala il cambio alla pagina.
+3. La risposta contiene l’azione e gli indicatori di rifiuto o ripiego. Se il modello non ha riconosciuto una frase e non ci sono negazioni o comandi incompatibili, il browser può confrontare la pronuncia con i due esempi tramite allineamento temporale dinamico (DTW) degli spettri. Le prove e gli esempi non modificano la partita.
+4. `app.js` inoltra lancio e movimento a `command()`. «Ancora» o «continua» chiudono la scena corrente e lasciano proseguire `playJourney()`. Il cambio di fase scarta il segmento corrente e annulla eventuali risposte in arrivo. La chiusura ferma tracce, processore audio e richieste.
+
+Per aggiungere una lingua, fornisci un pacchetto come `italian.js` con `locale`, codice API, grammatica, regole di interpretazione e messaggi. Selezionalo sia nel browser sia nel server e aggiungi il relativo modello Vosk con hash verificato in `local.py` e una cartella cache distinta. Le azioni `roll`, `move`, `continue`, `yes` e `no` rimangono invariate. Testi e narrazione del gioco vanno tradotti a parte.
 
 Dopo 30 secondi senza una frase di gioco, il controller interrompe il riconoscimento e legge la domanda con la sintesi vocale italiana del browser. Al termine della domanda apre una finestra di dieci secondi per la risposta. «Sì» ripristina i comandi. «No» o la scadenza disattivano la modalità e avviano l’annuncio di chiusura. Durante questo scambio l’audio delle scene è silenziato. Le frasi di gioco e le risposte hanno scadenze indipendenti dai riavvii del servizio.
 

@@ -1,6 +1,6 @@
 # Decisioni di progetto
 
-## Il gioco si apre come sito statico
+## Il gioco rimane disponibile anche come sito statico
 
 **In uso.** La cartella `pimpa/dist` è la copia giocabile. I file del gioco, le immagini, la voce italiana, i caratteri e Three.js vengono distribuiti insieme. L’apertura dal Finder e l’avvio su indirizzo locale consentono di giocare anche offline. Le texture locali e la vista compatibile coprono l’apertura da file e i browser senza WebGL.
 
@@ -14,7 +14,13 @@
 
 Il gioco chiede conferma dopo 30 secondi senza una frase di gioco. La domanda e l’annuncio di chiusura usano la sintesi vocale italiana del browser anche con i suoni di scena disattivati. L’ascolto della risposta inizia dopo la domanda e dura dieci secondi.
 
-Il riconoscimento italiano sul dispositivo ha la precedenza quando il browser lo dichiara disponibile. Altrimenti si usa il riconoscimento integrato del browser, che può elaborare l’audio online. Il gioco comunica questa possibilità e usa il normale permesso del browser. La funzione opera senza OpenAI, chiavi API o servizi aggiuntivi gestiti dal progetto. [Web Speech API](https://webaudio.github.io/web-speech-api/)
+## Riconoscimento in italiano sul Mac e API facoltativa
+
+**In uso.** Il riconoscimento del browser non aveva restituito trascrizioni affidabili. Il percorso consigliato usa [Vosk small italiano 0.22](https://alphacephei.com/vosk/models) sul Mac. Scarichiamo libreria e modello con verifica SHA-256, fuori dal repository. La pagina statica può usare esclusivamente il riconoscimento locale del browser. Nessun passaggio automatico dal Mac alla rete.
+
+Le parole brevi e le ripetizioni riducono la difficoltà per chi sta imparando a parlare. Due esempi facoltativi per parola aiutano a riconoscere una pronuncia personale. La pagina conserva solo i dati spettrali nella propria memoria. La scelta privilegia la riservatezza rispetto al riutilizzo degli esempi dopo una ricarica.
+
+L’alternativa esplicita usa [l’API di trascrizione OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text). Per questo gioco destinato a un bambino di tre anni l’adulto deve confermare che Zero Data Retention sia già attivo nel progetto API. Il gioco non verifica questa impostazione sul conto. Vedi le [indicazioni di OpenAI per i minori](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance). Chiave, audio e trascrizioni non entrano nei salvataggi.
 
 I casi di errore, i tempi esatti e le prove sul Mac sono nel [piano Parla](docs/plans/PARLA.md).
 
