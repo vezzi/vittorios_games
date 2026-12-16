@@ -7,8 +7,9 @@
 <script>
   const frame = document.querySelector("iframe");
   const report = document.getElementById("result");
-  const saved = new Map();
+  const saved = new Map([["pimpa.suono", "0"]]);
   let mic, starts = 0, die = 1;
+  const heard = [];
 
   function installTestDevices(win) {
     // Use this frame's in-memory save and simulated microphone only.
@@ -16,6 +17,21 @@
       getItem: key => saved.get(key) ?? null,
       setItem: (key, value) => saved.set(key, value),
     } });
+    // Finish each recording quickly and inject an echo of the suggested command.
+    win.HTMLMediaElement.prototype.play = function() {
+      const current = this.src;
+      const name = current.split("/").pop();
+      if (!this.muted) heard.push(name);
+      win.setTimeout(() => {
+        if (this.src !== current) return;
+        this.onplaying?.();
+        if (mic && ["ciao.mp3", "dado.mp3", "via.mp3"].includes(name)) {
+          say(name === "via.mp3" ? "vai" : "dado");
+        }
+        this.onended?.();
+      }, 10);
+      return Promise.resolve();
+    };
     win.SpeechRecognition = class {
       static async available() { return "available"; }
       results = [];
@@ -54,6 +70,7 @@
     await loaded;
     const doc = frame.contentDocument;
     const id = name => doc.getElementById(name);
+    const ready = () => !id("voice-status").textContent.includes("Ascolta");
     const state = () => JSON.parse(saved.get("pimpa.oca.v1"));
     await until(() => id("scene-loading").hidden, "Il tavolo non è pronto");
     id("new-game").click();
@@ -62,22 +79,32 @@
     check(starts === 0, "Ascolto avviato prima della conferma dei giocatori");
     doc.querySelector("#modal-body .primary").click();
     check(starts === 1 && state().players[0].name === "Ada", "Avvio dalla configurazione");
+    await until(ready, "Attesa del saluto");
+    check(saved.get("pimpa.suono") === "1" && heard.includes("ciao.mp3"), "La guida non ha riattivato l’audio");
+    say("aiuto");
+    await until(ready, "Attesa del suggerimento");
+    check(heard.at(-1) === "dado.mp3" && state().phase === "roll", "Suggerimento errato");
 
     // Two players, a skipped turn, an extra roll and two double landings.
     const rolls = [1, 1, 6, 1, 6, 6, 3];
     const scenes = [[1], [1], [7, 12], [2], [18], [24], [27, 31]];
     const moves = ["muovi", "muoviti", "avanza", "vai avanti"];
     for (const [turn, value] of rolls.entries()) {
+      await until(ready, "Attesa della guida");
       die = value;
       const player = state().active;
       say("continua");
       say("avanza");
       check(state().phase === "roll", "Un comando fuori fase ha mosso la pedina");
       say(turn % 2 ? "lancia il dado" : "tira il dado");
-      await until(() => state().phase === "move" && !id("play-button").disabled, "Lancio vocale");
+      await until(() => state().phase === "move" && ready() && !id("play-button").disabled, "Lancio vocale");
       say(moves[turn % moves.length]);
       for (const n of scenes[turn]) {
         await until(() => id("arrival").open && id("story-number").textContent === String(n), "Scena " + n);
+        if (turn === 0) {
+          say("ripeti");
+          check(heard.filter(name => name === "1.mp3").length === 2, "La scena non è stata ripetuta");
+        }
         say("tira il dado");
         check(id("arrival").open, "Il lancio ha chiuso la scena");
         say("continua");
@@ -86,6 +113,8 @@
       await until(() => state().turns === turn + 1 && !id("play-button").disabled, "Fine del turno");
       check(state().players[player].position === scenes[turn].at(-1), "Destinazione errata");
     }
+    check(heard.includes("ciao.mp3") && heard.includes("tito.mp3") &&
+      heard.includes("seiPassi.mp3") && heard.includes("vittoria.mp3"), "Guida incompleta");
     check(state().phase === "won" && id("modal").open, "Festa di vittoria");
     check(starts === 1 && mic === null, "Il microfono deve chiudersi alla vittoria");
     report.textContent = "Prova superata. Sette turni, nove scene e vittoria con una sola attivazione.";

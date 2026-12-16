@@ -10,7 +10,25 @@ const dist = fileURLToPath(new URL("./dist/", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".ttf": "font/ttf", ".mp3": "audio/mpeg" };
 
-async function serve(path, res) {
+// Media players can probe just the first bytes of an MP3 before playing it.
+function audioRange(data, range, res) {
+  res.setHeader("Accept-Ranges", "bytes");
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match || (!match[1] && !match[2])) return data;
+  const size = data.length;
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (start > end) {
+    res.statusCode = 416;
+    res.setHeader("Content-Range", "bytes */" + size);
+    return Buffer.alloc(0);
+  }
+  res.statusCode = 206;
+  res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+  return data.subarray(start, end + 1);
+}
+
+async function serve(path, req, res) {
   const file = resolve(dist, path === "/" ? "index.html" : path.slice(1));
   const type = types[extname(file)];
   if (!file.startsWith(resolve(dist) + sep) || !type) throw new Error("Missing");
@@ -18,8 +36,10 @@ async function serve(path, res) {
   if (type === "text/html") {
     data = data.toString().replace("<head>", '<head><meta name="pimpa-voice" content="it-IT">');
   }
+  if (type === "audio/mpeg") data = audioRange(data, req.headers.range, res);
   res.setHeader("Content-Type", type);
-  res.end(data);
+  res.setHeader("Content-Length", Buffer.byteLength(data));
+  res.end(req.method === "HEAD" ? undefined : data);
 }
 
 async function body(req, limit) {
@@ -45,8 +65,8 @@ export function gameServer({ local, voice = recognizer({ local }) }) {
     };
     if (req.headers.host !== host) return finish(403);
     const path = req.url.split("?")[0];
-    if (req.method === "GET" && !path.startsWith("/voice/")) {
-      try { await serve(path, res); } catch { finish(404); }
+    if (["GET", "HEAD"].includes(req.method) && !path.startsWith("/voice/")) {
+      try { await serve(path, req, res); } catch { finish(404); }
       return;
     }
     if (req.method !== "POST" || req.headers.origin !== "http://" + host ||

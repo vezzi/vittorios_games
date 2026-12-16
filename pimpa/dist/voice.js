@@ -13,7 +13,7 @@
   }
 
   function create({ onStatus, onCommand, browser = globalThis, pack = italian,
-    model, getPhase = () => undefined, localOnly = false }) {
+    model, getPhase = () => undefined, localOnly = false, narrator, audible = () => true }) {
     const { locale: language, question, closing } = pack;
     const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     const hasBrowserModel = typeof Recognition === "function";
@@ -21,7 +21,7 @@
     let recognition = null;
     let local = false, starting = false;
     let deadline, deadlineTimer, restartTimer;
-    let utterance = null, speechTimer;
+    let utterance = null, speechTimer, dialogue;
 
     async function preferLocal() {
       try {
@@ -46,6 +46,10 @@
     }
 
     function stopSpeaking() {
+      if (dialogue) {
+        dialogue = null;
+        narrator.stop();
+      }
       if (!utterance) return;
       utterance = null;
       browser.clearTimeout(speechTimer);
@@ -53,6 +57,16 @@
     }
 
     function speak(text, done) {
+      if (!audible()) return done?.();
+      if (narrator) {
+        const job = dialogue = narrator.play([text === question ? "domanda" : "chiudo"], "dialogue");
+        job.then(() => {
+          if (job !== dialogue) return;
+          dialogue = null;
+          done?.();
+        });
+        return;
+      }
       const synth = browser.speechSynthesis;
       if (!synth || !browser.SpeechSynthesisUtterance) {
         done?.();
@@ -119,17 +133,32 @@
     }
 
     function phase() {
+      if (narrator?.blocking) return null;
       return mode === "confirming" ? "confirm" : getPhase();
     }
 
+    // Give the child a full answer window after a turn prompt. Background
+    // chatter and a paused scene must never keep the microphone open forever.
+    function syncDeadline() {
+      if (["guide", "count"].includes(narrator?.kind)) {
+        browser.clearTimeout(deadlineTimer);
+        deadline = Infinity;
+      } else if (deadline === Infinity) armDeadline(idleMs);
+    }
+
     function handle(action) {
+      if (narrator?.blocking) return;
       if (mode === "confirming") {
         if (action === "yes") {
           mode = "playing";
           armDeadline(idleMs);
           onStatus("listening");
         } else if (action === "no") closeMic();
-      } else if (action && (phase() === undefined || action === phase())) {
+      } else if (phase() === null) {
+        return;
+      } else if (action === "stop") {
+        closeMic();
+      } else if (action && (action === "repeat" || phase() === undefined || action === phase())) {
         armDeadline(idleMs);
         if (model) onStatus("listening");
         onCommand(action);
@@ -144,6 +173,7 @@
           starting = false;
           if (mode === "playing") {
             armDeadline(idleMs);
+            syncDeadline();
             onStatus("listening");
           }
         },
@@ -172,7 +202,8 @@
         mic.interimResults = false;
         mic.maxAlternatives = 3;
         if (local) mic.processLocally = true;
-        let nextFinal = 0;
+        let nextFinal = 0, ignoreSpeech = false;
+        mic.onspeechstart = () => { ignoreSpeech = phase() === null; };
         mic.onaudiostart = () => {
           if (mic !== recognition) abort(mic);
           else if (mode === "playing") onStatus("listening");
@@ -186,6 +217,7 @@
             }
             if (!results[i].isFinal) continue;
             nextFinal = i + 1;
+            if (ignoreSpeech) continue;
             const best = results[i][0]?.transcript ?? "";
             let action = pack.match(best, phase());
             if (!action && !pack.forbidden(best) && !pack.match(best) && phase() !== "confirm") {
@@ -226,12 +258,17 @@
         onStatus("starting");
         listen();
       },
+      audioChanged() {
+        if (mode !== "playing") return;
+        recognition?.reset?.();
+        if (!starting) syncDeadline();
+      },
       resetPhase() {
         recognition?.reset?.();
         if (mode === "playing" && model && !starting) onStatus("listening");
       },
       cancel() {
-        if (mode !== "off" || utterance) stop("idle");
+        if (mode !== "off" || utterance || dialogue) stop("idle");
       },
     };
   }

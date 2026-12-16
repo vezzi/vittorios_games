@@ -12,7 +12,7 @@
 
 **In uso.** Una sola attivazione permette di lanciare, muovere e chiudere le scene anche nei turni dei giocatori successivi. La selezione dei partecipanti offre la stessa opzione del pannello di gioco. La modalità vocale si spegne quando la scheda passa in secondo piano e alla fine della partita.
 
-Il gioco chiede conferma dopo 30 secondi senza una frase di gioco. La domanda e l’annuncio di chiusura usano la sintesi vocale italiana del browser anche con i suoni di scena disattivati. L’ascolto della risposta inizia dopo la domanda e dura dieci secondi.
+Il gioco chiede conferma dopo 30 secondi senza una frase di gioco. La domanda e l’annuncio di chiusura usano la stessa narratrice delle scene. L’ascolto della risposta inizia dopo la domanda e dura dieci secondi. Il comando dell’altoparlante silenzia anche queste battute. Il pulsante **Spegni microfono** ferma l’acquisizione e lascia attiva la narrazione.
 
 ## Riconoscimento in italiano sul Mac e API facoltativa
 
@@ -29,3 +29,5 @@ I casi di errore, i tempi esatti e le prove sul Mac sono nel [piano Parla](docs/
 **In uso.** Le scene riproducono i 31 MP3 inclusi in [`assets/voce`](pimpa/dist/assets/voce), anche offline. Ogni traccia contiene la battuta e l’indicazione di gioco di `PimpaStories.storyFor()`.
 
 La narratrice è la voce B, «Fiaba giocosa». La traccia della strega è il riferimento, ricreato in locale con Qwen3-TTS VoiceDesign e seed `309`. Le altre tracce sono state generate con Qwen3-TTS Base a partire dallo stesso riferimento. Il volume è normalizzato a −19 LUFS. [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
+
+Le 37 battute della [guida](pimpa/dist/assets/voce/guida) e le 14 soste prima identiche sono state sintetizzate sul Mac con Qwen3-TTS Base 1.7B a 4 bit, usando come riferimento la traccia sintetica della casella 29. I file sono MP3 mono a 24 kHz. Questa scelta mantiene la stessa voce per tutta la partita e permette di giocare offline senza eseguire un modello di sintesi né pagare per ogni frase. La sintesi del browser interviene solo se il lettore non riesce a riprodurre la traccia.

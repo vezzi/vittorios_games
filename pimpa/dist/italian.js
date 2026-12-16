@@ -12,6 +12,8 @@
       "andiamo", "vai vai", "movi", "muovi ti", "muovi avanti", "movi ti", "vanti", "vai lì"],
     continue: ["ancora", "continua", "prosegui", "andiamo avanti", "fatto", "ok",
       "un altro", "altra", "avanti", "continuiamo", "ancola", "an cora", "vai avanti"],
+    repeat: ["ripeti", "aiuto", "come si fa", "cosa devo dire", "ripetilo", "rivedi"],
+    stop: ["basta", "stop", "spegni", "spegni il microfono", "chiudi il microfono"],
     yes: ["sì", "si", "yes", "certo", "sì sì", "sì dai", "sì voglio giocare"],
     no: ["no", "basta", "stop", "no no", "chiudi", "no grazie"],
   };
@@ -23,6 +25,9 @@
     "ciao mamma", "papà", "ciao", "come stai oggi", "mi dai una mela", "ho fame", "ho sete",
     "guarda la macchina", "dove sei", "mi piace", "cosa fai", "voglio acqua", "vedo", "stai bene",
     "che bello", "bravissimo", "buongiorno", "ciao ciao", "lascia stare", "voglio dormire",
+    // Let Vosk identify the narrator's words instead of fitting the echo to a command.
+    "chi ha fatto queste orme", "un gigante", "deve essere un gigante",
+    "toc toc", "chi bussa", "siamo quasi al castello",
     "questo", "quello", "quando", "perché", "mentre", "casa", "grazie", "fermati", "attenzione", "finito",
     "non", "niente", "senza", "aspetta", "fermo", "ferma", "mai", "non tirare", "non muovere",
     "non voglio", "non andare", "non continuare", "[unk]"])];
@@ -40,7 +45,11 @@
     const stripped = line.replace(prefix, "").replace(suffix, "");
     const short = stripped.replace(/^(.+?)(?: \1)+$/, "$1");
     const options = phase === "confirm" ? ["no", "yes"] : phase ? [phase] : ["roll", "move", "continue"];
-    if (phase !== "confirm" && veto.test(line)) return null;
+    if (phase !== "confirm") {
+      if (normalized.stop.has(line)) return "stop";
+      if (normalized.repeat.has(line)) return "repeat";
+      if (veto.test(line)) return null;
+    }
     for (const action of options) {
       if (normalized[action]?.has(line) || normalized[action]?.has(short)) return action;
     }

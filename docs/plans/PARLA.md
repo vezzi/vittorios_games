@@ -8,6 +8,7 @@ La versione per Mac parte da **Gioca a voce.command** e usa Vosk in italiano. Le
 
 ## Verifiche
 
+- La narratrice accompagna ogni turno con voce italiana preregistrata. L’anteprima funziona a microfono spento. Il saluto arriva quando l’ascolto è pronto. «Aiuto» e «ripeti» fanno riascoltare l’indicazione o la scena, «basta» chiude il microfono.
 - Una sola attivazione permette di completare lancio, movimento, scene e cambio turno. «Continua» permette anche di passare dalla prima scena di uno spostamento speciale alla successiva.
 - Le conversazioni estranee e i riavvii del riconoscitore lasciano decorrere i 30 secondi di inattività. Una frase di gioco rinnova il tempo. Solo le azioni previste dalla fase corrente modificano la partita.
 - Dopo la domanda parlata «Vuoi continuare a giocare?» ci sono dieci secondi per dire «sì». Un «no» o la scadenza chiudono il microfono con un annuncio.
@@ -15,7 +16,7 @@ La versione per Mac parte da **Gioca a voce.command** e usa Vosk in italiano. Le
 
 La [guida ai test](../TESTING.md) descrive le prove automatiche e le prove con il microfono del Mac.
 
-La suite Node e la prova con Vosk sul Mac hanno superato le verifiche di comandi, conversazione estranea e narrazione. Nel browser integrato di Codex un flusso audio sintetico italiano ha attraversato AudioWorklet, rilevatore delle frasi e modello reale. Ha completato la prova di pronuncia e due turni, con spegnimento del microfono simulato durante la seconda scena. La prova separata con Web Speech simulato ha completato sette turni e nove scene fino alla vittoria. Restano da verificare la voce di Vittorio con il microfono fisico e una chiamata API reale.
+La suite Node ha superato 27 test. Vosk sul Mac ha superato 65 prove sintetiche e ha ignorato tutti i 63 segmenti delle 31 scene. Nel browser integrato di Codex un flusso audio sintetico italiano ha attraversato AudioWorklet, rilevatore delle frasi e modello reale. Il lettore ha riprodotto i file MP3 della narratrice. La prova ha verificato anteprima a microfono spento, pronuncia personale, suggerimento dopo 12 secondi di silenzio, due turni e spegnimento durante la seconda scena. La prova separata con Web Speech e lettore simulati ha completato sette turni e nove scene fino alla vittoria, partendo con l’audio spento. Restano da verificare la voce di Vittorio con il microfono fisico e una chiamata API reale.
 
 ## Storico della prima versione a pulsante
 

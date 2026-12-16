@@ -704,7 +704,7 @@ body {
   background: #edf2e4;
   color: #254d41;
 }
-.voice-button:not(:disabled):not([aria-pressed="true"]):hover {
+.voice-button:where(:not(:disabled):not([aria-pressed="true"])):hover {
   background: #ddebd6;
 }
 .voice-button:disabled {
@@ -1423,9 +1423,45 @@ body {
 #voice-dialog #teach { background: #edf2e4; border: 1px solid #778b75; color: #254d41; }
 .practice .voice-note { margin-block: 10px 0; font-size: .82rem; }
 #voice-dialog .text-button { margin-top: 7px; }
+#voice-dialog #voice-preview {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  min-height: 36px;
+}
 #turn-meter { margin-top: 9px; height: 5px; }
 #voice-status:not(:empty), #story-voice-status { color: #23594b; font-weight: 700; font-size: .91rem; }
-#voice-button[aria-pressed="true"]::before { content: "● "; color: #ffdb82; }
+.turn-actions.voice-first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.voice-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.voice-first .voice-button {
+  background: #226153;
+  color: #fffdf7;
+  border: 1px solid #144539;
+  box-shadow: 0 3px #144539;
+  margin-bottom: 3px;
+  font-size: 1.04rem;
+}
+.voice-first .voice-button:not(:disabled):hover { background: #2a7363; }
+.voice-first .voice-button[aria-pressed="true"] .icon { color: #ffdb82; }
+.voice-first .primary {
+  min-height: 39px;
+  background: #fff1dc;
+  border-color: #bf7751;
+  box-shadow: 0 2px #bf7751;
+  color: #953326;
+}
+@media (max-width: 700px) {
+  .voice-first .voice-button { font-size: .88rem; }
+}
 @media (max-width: 430px) {
   .voice-strip .text-button, .voice-strip .voice-note { font-size: .73rem; }
   .practice-actions button { font-size: .84rem; }

@@ -1,6 +1,23 @@
 /* The encounter is always staged with the pawn that actually landed here. */
 (() => {
   "use strict";
+  // Two short beats keep a regular stop as lively as a special square.
+  const stops = {
+    1: ["Eccoci nel bosco!", "Che bello, il viaggio è cominciato!"],
+    3: ["Senti questo fruscio?", "È un riccio tra le foglie!"],
+    6: ["Oh, che profumino!", "Qui sa tutto di caramelle!"],
+    8: ["Piano, piano…", "C’è un ghiro che dorme!"],
+    10: ["Che solletico al naso!", "È una piuma piccolissima!"],
+    13: ["Che eco nella caverna!", "Ciao, ciao, ciao!"],
+    15: ["Chi ha fatto queste orme?", "Dev’essere un gigante!"],
+    17: ["Un soffio di vento!", "Tieniti stretto il cappello!"],
+    19: ["Oh, una stellina!", "Si è posata sulla tua spalla!"],
+    21: ["Toc toc! Chi bussa?", "Siamo quasi al castello!"],
+    23: ["Quanti gradini!", "Facciamo una piccola pausa."],
+    24: ["Senti come trema la terra?", "Il drago sta russando!"],
+    26: ["Che salto!", "Il drago è rimasto indietro!"],
+    28: ["Manca poco!", "La maga ci aspetta dietro l’angolo!"],
+  };
   const encounters = {
     2: "Cucù! Nasconditi dal vampiro.",
     4: "Il corvo Nicola ti passa il dado.",
@@ -25,8 +42,8 @@
     const { n, effect } = cell;
     const story = {
       title: PimpaBoard.art[n] ? cell.name : "Una sosta nel bosco",
-      line: encounters[n] || "Una piccola sosta sul sentiero.",
-      cue: "Qui aspetti il prossimo turno.",
+      line: encounters[n] || stops[n]?.[0] || "Una piccola sosta sul sentiero.",
+      cue: stops[n]?.[1] || "Qui aspetti il prossimo turno.",
       button: "Continua",
       symbol: "footprint",
     };
@@ -196,8 +213,7 @@
     player,
     anchor,
     icon,
-    soundEnabled,
-    toggleSound,
+    soundEnabled, toggleSound, narrator, handsFree, teachContinue,
   }) {
     const dialog = byId("arrival");
     const { n, effect } = cell;
@@ -210,7 +226,6 @@
     const pause = byId("story-pause"),
       speaker = byId("story-sound"),
       replay = byId("story-replay");
-    const voice = byId("story-voice");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     stage.dataset.cell = n;
     byId("story-number").textContent = n;
@@ -272,7 +287,7 @@
       paused = false;
     // A paused page keeps its place while a child looks elsewhere.
     let manuallyPaused = false;
-    voice.src = `assets/voce/${n}.mp3`;
+    let version = 0, telling = false;
     function syncSound() {
       speaker.innerHTML = icon(soundEnabled() ? "sound" : "muted");
       speaker.setAttribute("aria-pressed", String(soundEnabled()));
@@ -281,12 +296,21 @@
         soundEnabled() ? "Disattiva la voce" : "Attiva la voce",
       );
     }
-    function runVoice() {
-      if (soundEnabled() && !paused) voice.play().catch(() => {});
+    async function tell(run) {
+      telling = true;
+      const complete = await narrator.play([{
+        src: `assets/voce/${n}.mp3`, text: story.line + " " + story.cue,
+      }], "story");
+      if (run !== version || !dialog.open) return;
+      if (complete && handsFree() && teachContinue()) await narrator.play(["ancora"], "instruction");
+      if (run !== version || !dialog.open) return;
+      telling = false;
+      remaining = handsFree() ? 2600 : 850;
+      setTimer();
     }
     function setTimer() {
       clearTimeout(timer);
-      if (paused) return;
+      if (paused || telling) return;
       deadline = performance.now() + remaining;
       timer = setTimeout(() => dialog.close(), remaining);
     }
@@ -294,13 +318,13 @@
       if (value === paused) return;
       paused = value;
       if (paused) {
-        remaining = Math.max(100, deadline - performance.now());
+        if (!telling) remaining = Math.max(100, deadline - performance.now());
         clearTimeout(timer);
         animations.forEach((a) => a.pause());
-        voice.pause();
+        narrator.pause();
       } else {
         animations.forEach((a) => a.play());
-        runVoice();
+        narrator.resume();
         setTimer();
       }
       pause.innerHTML = icon(paused ? "play" : "skip");
@@ -327,17 +351,12 @@
       animate(actor, act);
       animate(hero, reaction);
       animate(prop, propMotion);
-      voice.pause();
-      voice.currentTime = 0;
+      version++;
+      telling = false;
+      narrator.stop();
       remaining = cell.effect || n === PimpaGame.finish ? 5100 : 3500;
-      if (soundEnabled()) {
-        remaining = Math.max(
-          remaining,
-          Number.isFinite(voice.duration) ? voice.duration * 1000 + 850 : 7000,
-        );
-        runVoice();
-      }
-      setTimer();
+      if (soundEnabled()) tell(version);
+      else setTimer();
       if (document.hidden) setPaused(true);
     }
     const onVisibility = () => setPaused(document.hidden || manuallyPaused);
@@ -355,23 +374,14 @@
       start();
     };
     byId("story-next").onclick = () => dialog.close();
-    voice.onloadedmetadata = () => {
-      if (!soundEnabled()) return;
-      const left = (voice.duration - voice.currentTime) * 1000 + 850;
-      remaining = Math.max(
-        paused ? remaining : deadline - performance.now(),
-        left,
-      );
-      setTimer();
-    };
     document.addEventListener("visibilitychange", onVisibility);
     syncSound();
     start();
     await closed;
     clearTimeout(timer);
     document.removeEventListener("visibilitychange", onVisibility);
-    voice.onloadedmetadata = null;
-    voice.pause();
+    version++;
+    if (["story", "instruction"].includes(narrator.kind)) narrator.stop();
     animations.forEach((a) => a.cancel());
   }
   globalThis.PimpaStories = {

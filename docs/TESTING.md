@@ -18,13 +18,15 @@ Dopo aver avviato **Gioca a voce.command** almeno una volta per installare il mo
 node pimpa/tests/voice-audio.mjs
 ```
 
-La prova genera frasi con `say` in una cartella temporanea, esegue il riconoscimento a due velocità, verifica le negazioni e le conversazioni estranee e prova gli esempi personali. Riproduce inoltre i 31 MP3 nel rilevatore per verificare che la narrazione non chiuda le scene. Gli esempi sono sintetici. Per valutare la pronuncia di un bambino serve una prova con lui.
+La prova genera frasi con `say` in una cartella temporanea, esegue il riconoscimento a due velocità, verifica «aiuto», «ripeti», «basta», le negazioni e le conversazioni estranee e prova gli esempi personali. Riproduce inoltre i 31 MP3 nel rilevatore per verificare che la narrazione non comandi il gioco. Gli esempi sono sintetici. Per valutare la pronuncia di un bambino serve una prova con lui.
 
 ## Test automatici dei comandi vocali
 
+[`narrator.test.cjs`](../pimpa/tests/narrator.test.cjs) verifica le battute dei giocatori, i risultati del dado, il conteggio, gli eventi tardivi, la pausa, la voce di riserva, il filtro dell’eco, la scadenza del microfono e le richieste parziali degli MP3.
+
 Il riconoscitore, la sintesi vocale e l’orologio simulati permettono di provare le frasi, le varianti, i risultati intermedi e duplicati, i riavvii del servizio, il permesso negato e gli eventi tardivi. La suite verifica le scadenze esatte a 30 e 10 secondi, l’isolamento della domanda dall’ascolto e la chiusura anche se il browser non segnala la fine della sintesi.
 
-Per provare una partita completa nel browser, servi la cartella `pimpa` (ad esempio con `python3 -m http.server 8767 --bind 127.0.0.1 --directory pimpa` su una porta libera) e apri [la prova a due giocatori](http://127.0.0.1:8767/tests/voice-game.html). Il test usa un microfono simulato e un salvataggio in memoria. Sceglie la modalità in configurazione e verifica sette turni, due doppi arrivi e la chiusura del microfono alla vittoria. Spegni il server al termine.
+Per provare una partita completa nel browser, servi la cartella `pimpa` (ad esempio con `python3 -m http.server 8767 --bind 127.0.0.1 --directory pimpa` su una porta libera) e apri [la prova a due giocatori](http://127.0.0.1:8767/tests/voice-game.html). Il test parte da un salvataggio in memoria con l’audio spento. Simula microfono e lettore, riproduce l’eco dei comandi e verifica il saluto, «aiuto», «ripeti», sette turni, due doppi arrivi e la chiusura del microfono alla vittoria. Spegni il server al termine.
 
 ## Prova sul Mac
 
@@ -38,6 +40,9 @@ Usa il microfono effettivo del Mac e osserva l’indicatore del browser o di mac
 
 | Prova | Cosa osservare |
 | --- | --- |
+| Disattiva l’altoparlante e scegli **Prova voce → Ascolta la narratrice** | Si sente «Eccomi! Mi senti?» senza richiesta di accesso al microfono. |
+| Inizia con il primo giocatore chiamato Vittorio e **Gioca a voce** selezionato | La narratrice lo saluta per nome. Dopo il suggerimento aspetta in silenzio per 12 secondi. Il gioco ripete l’indicazione una volta senza lanciare il dado da solo. |
+| Di’ «aiuto», «dado» e poi «vai», aspettando la fine di ogni suggerimento | Si sentono la parola attesa, il risultato, il conteggio e la storia. Con «ripeti» la storia ricomincia. «Basta» chiude il microfono. |
 | Apri **Prova voce** e prova **Dado**, **Vai** e **Ancora** | La barra reagisce alla voce e le pedine restano al loro posto. Con **Impara la voce** attendi l’invito prima della seconda ripetizione. Prova anche **Cancella esempi**. |
 | Usa **Sul Mac** a rete scollegata, dopo il primo avvio | I comandi funzionano ancora. Prova anche «vai vai» e una negazione. |
 | Apri **API OpenAI** senza attivarla | Nessun invio al servizio. Per l’integrazione reale usa solo audio di prova autorizzato e un progetto con Zero Data Retention. Interrompi la rete e verifica il ritorno al modello sul Mac. |
@@ -45,7 +50,7 @@ Usa il microfono effettivo del Mac e osserva l’indicatore del browser o di mac
 | Seleziona **Gioca a voce** nella configurazione e inizia una partita con due giocatori | Dopo il permesso, «tira il dado» lancia e «muoviti» muove. «Continua» chiude la scena. Completa il turno successivo senza toccare il computer. |
 | Prova «lancia il dado», «muovi», «avanza» e «vai avanti» | Ogni comando valido esegue l’azione corrispondente una volta sola. Durante le animazioni le regole del turno continuano ad applicarsi. |
 | Atterra su una casella con uno spostamento aggiuntivo | «Continua» chiude ciascuna scena. La pedina arriva a destinazione e si applica l’effetto una volta sola. |
-| Lascia trascorrere 30 secondi senza frasi di gioco, poi rispondi «sì» | Si sente «Vuoi continuare a giocare?» anche con i suoni disattivati. La risposta entro dieci secondi riattiva i comandi. |
+| Lascia trascorrere 30 secondi senza frasi di gioco, poi rispondi «sì» | Si sente «Vuoi continuare a giocare?». Con l’altoparlante disattivato la domanda compare solo a schermo. La risposta entro dieci secondi riattiva i comandi. |
 | Ripeti con «no», poi ripeti in silenzio | Si sente «Chiudo il microfono». L’indicatore si spegne e puoi riattivare la voce nello stesso turno. |
 | Spegni la modalità dal pannello, apri le regole, cambia scheda o raggiungi la vittoria | L’ascolto termina. Verifica l’indicatore del microfono anche dopo il ritorno alla partita. |
 | Nega il permesso o usa un browser privo di riconoscimento | Il gioco indica come continuare con i pulsanti. Ripeti l’apertura dal Finder e verifica anche la modalità offline se il riconoscimento locale è disponibile. |

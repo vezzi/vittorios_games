@@ -13,6 +13,7 @@
   } = PimpaGame;
   const $ = (id) => document.getElementById(id);
   const icons = {
+    mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',
     play: '<path d="m7 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
     perspective: '<path d="m3 8 9-5 9 5-9 5-9-5Zm0 0v8l9 5 9-5V8m-9 5v8"/>',
     plus: '<path d="M4 12h16M12 4v16"/>',
@@ -90,17 +91,26 @@
   const reduced = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let game = newGame();
-  let sound = false;
+  let sound = true;
 
   let audio;
   let busy = false;
   let micStatus = "idle";
+  let firstStory = true, lastRetry = -Infinity, reminder;
+  const narrator = PimpaNarrator.create({
+    audio: $("story-voice"),
+    changed() {
+      clearTimeout(reminder);
+      voice.audioChanged();
+      renderVoice();
+    },
+  });
   const settings = PimpaVoiceSettings.create({
     pack: PimpaItalian, update: renderVoice,
-    play() { if (canSpeak()) voice.start(); },
+    play: startVoice, narrator, audible: () => sound, enableSound,
   });
   const voice = PimpaVoice.create({
-    localOnly: true, model: settings.model,
+    localOnly: true, model: settings.model, narrator, audible: () => sound,
     getPhase() {
       if (document.hidden || modal.open || settings.open) return null;
       if (arrival.open) return "continue";
@@ -108,12 +118,24 @@
     },
     onStatus(status) {
       if (status === "fallback") return settings.fallback();
+      const previous = micStatus;
       micStatus = status;
+      if (status === "retry" && canSpeak() && performance.now() - lastRetry >= 6000) {
+        lastRetry = performance.now();
+        guide({ retry: true });
+      } else if (status === "listening" && canSpeak() && ["starting", "confirming"].includes(previous)) {
+        guide({ welcome: previous === "starting" });
+      } else if (["denied", "unavailable"].includes(status) && sound && canSpeak()) {
+        narrator.play(["microfono"]);
+      }
       renderVoice();
     },
     onCommand(action) {
       if (document.hidden || modal.open || settings.open) return;
-      if (action === "continue") {
+      if (action === "repeat") {
+        if (arrival.open) $("story-replay").click();
+        else guide({ repeat: true });
+      } else if (action === "continue") {
         if (arrival.open) arrival.close();
       } else {
         command(action);
@@ -124,7 +146,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey));
     if (valid(saved)) game = saved;
-    sound = localStorage.getItem("pimpa.suono") === "1";
+    sound = localStorage.getItem("pimpa.suono") !== "0";
   } catch {}
   function save() {
     try {
@@ -154,9 +176,37 @@
       });
     } catch {}
   }
+  function guide(options = {}) {
+    if (!sound || document.hidden || settings.open || arrival.open || (modal.open && game.phase !== "won")) return;
+    if (["asking", "confirming", "closing"].includes(micStatus)) return;
+    const lines = PimpaNarrator.prompt(game, { handsFree: voice.active, ...options });
+    const spoken = narrator.play(lines, options.retry ? "retry" : "guide");
+    if (!voice.active || options.retry || !settings.model) return;
+    // One gentle reminder per turn prompt, only if the room is quiet.
+    spoken.then(completed => {
+      if (!completed || !voice.active) return;
+      reminder = setTimeout(() => {
+        if (micStatus !== "listening" || !settings.quiet || !canSpeak() || !sound) return;
+        lastRetry = performance.now();
+        guide({ retry: true });
+      }, 12000);
+    });
+  }
+  function enableSound() {
+    if (!sound) toggleSound();
+    narrator.unlock();
+  }
+  function startVoice() {
+    if (!canSpeak() || !voice.supported) return;
+    enableSound();
+    narrator.stop();
+    firstStory = true;
+    lastRetry = -Infinity;
+    voice.start();
+  }
   function renderSound() {
     $("sound-button").innerHTML = icon(sound ? "sound" : "muted");
-    const label = sound ? "Disattiva i suoni" : "Attiva i suoni";
+    const label = sound ? "Disattiva voce e suoni" : "Attiva voce e suoni";
     $("sound-button").setAttribute("aria-label", label);
     $("sound-button").title = label;
     $("sound-button").setAttribute("aria-pressed", String(sound));
@@ -171,13 +221,20 @@
     voiceButton.disabled = !voice.active && !canSpeak();
     $("turn-meter").hidden = !settings.model || !voice.active;
     $("story-voice-off").hidden = !voice.active;
-    voiceButton.textContent = voice.active ? "Spegni voce" : "Gioca a voce";
+    const voiceLabel = voice.active ? "Spegni microfono" : "Gioca a voce";
+    if (voiceButton.getAttribute("aria-label") !== voiceLabel) {
+      voiceButton.setAttribute("aria-label", voiceLabel);
+      voiceButton.innerHTML = icon("mic");
+      voiceButton.append(voiceLabel);
+    }
+    voiceButton.parentElement.classList.toggle("voice-first", voice.supported);
     $("voice-settings").disabled = !!busy || !table || game.phase === "won";
     voiceNote.textContent = voice.supported ? settings.note : "Apri Gioca a voce.command";
     voiceButton.setAttribute("aria-pressed", String(voice.active));
     const phrase = PimpaVoice.phrases[arrival.open ? "continue" : game.phase]?.[0];
     const hint = canSpeak() || arrival.open ? `Di’ «${phrase}».` : "Un momento…";
-    const message = {
+    const guiding = narrator.blocking && narrator.kind !== "dialogue";
+    const message = guiding && voice.active ? "Ascolta la voce…" : {
       idle: "",
       starting: "Attivazione del microfono…",
       listening: hint,
@@ -191,12 +248,11 @@
       unavailable: "Controlla il microfono o riapri Gioca a voce.command.",
     }[micStatus];
     if (voiceStatus.textContent !== message) voiceStatus.textContent = message;
-    const storyHint = micStatus === "listening" ? "Di’ «ancora» o «continua»." : message;
+    const storyHint = !guiding && micStatus === "listening" ? "Di’ «ancora» o «continua»." : message;
     const storyStatus = $("story-voice-status");
     const showInStory = voice.active || micStatus === "closing";
     const storyMessage = showInStory ? storyHint : "";
     if (storyStatus.textContent !== storyMessage) storyStatus.textContent = storyMessage;
-    $("story-voice").muted = ["asking", "confirming", "closing"].includes(micStatus);
   }
   function render() {
     const current = game.players[game.active];
@@ -292,6 +348,7 @@
   }
   const openModal = () => {
     voice.cancel();
+    narrator.stop();
     if (!modal.open) modal.showModal();
     renderVoice();
   };
@@ -359,7 +416,7 @@
     [
       "Scegli da uno a quattro personaggi. Puoi dare a ogni giocatore il suo nome.",
       "Quando è il tuo turno, lancia il dado. Guarda i puntini e premi “Muovi” per avanzare di altrettante caselle.",
-      "Con Gioca a voce di’ «dado» per lanciare, «vai» per muovere e «ancora» per chiudere una scena. Puoi anche dire «tira il dado», «muovi» e «continua».",
+      "Con Gioca a voce di’ «dado» per lanciare, «vai» per muovere e «ancora» per chiudere una scena. Se hai bisogno di un suggerimento, di’ «aiuto». Con «ripeti» riascolti la scena e con «basta» spegni il microfono.",
       "Sulle caselle speciali segui le istruzioni. Il gioco applica anche l’effetto della casella di destinazione e ricorda i turni da saltare.",
       "Vince chi raggiunge la maga dopo la casella 30. Se il dado dà più passi del necessario, ti fermi all’arrivo.",
     ].forEach((t) => steps.append(el("li", "", t)));
@@ -450,7 +507,8 @@
         save();
         render();
         modal.close();
-        if (useVoice.checked && canSpeak()) voice.start();
+        if (useVoice.checked) startVoice();
+        else guide();
         announce(`Tocca a ${game.players[game.active].name}.`);
       },
       restart ? "flag" : "people",
@@ -517,7 +575,12 @@
     $("dice-caption").textContent = cells[n].name;
     const sceneClosed = PimpaStories.show({
       cell: cells[n], player, anchor: table.screenPoint(n), icon,
-      soundEnabled: () => sound, toggleSound,
+      soundEnabled: () => sound, toggleSound, narrator, handsFree: () => voice.active,
+      teachContinue() {
+        if (!firstStory || n === finish) return false;
+        firstStory = false;
+        return true;
+      },
     });
     voice.resetPhase();
     await sceneClosed;
@@ -590,13 +653,16 @@
       table.revealPath([player.position, ...path]);
       $("dice-caption").textContent = `${player.name} in cammino…`;
       $("dice-hint").textContent = "Conta le caselle insieme alla pedina.";
+      const counting = sound && !document.hidden;
+      const number = PimpaNarrator.faces[path.length - 1];
+      const count = counting && narrator.play([number + (path.length === 1 ? "Passo" : "Passi")], "count");
       for (const step of path) {
         table.highlight(step);
         $("current-position").innerHTML = icon("footprint");
         $("current-position").append(document.createTextNode(location(step)));
-        chirp([[260 + step * 9, 0, .07]]);
-        await table.hop(player.id, step, reduced() ? 0 : 330);
+        await table.hop(player.id, step, reduced() ? 0 : counting ? 615 : 330);
       }
+      if (count) await count;
       checkpoint("landed");
     } else {
       const at = game.journey === "target" ? target : landed;
@@ -622,6 +688,9 @@
     if (busy || modal.open || settings.open || !table || document.hidden) return false;
     if (action !== game.phase || !["roll", "move"].includes(action))
       return false;
+    const previous = game.active;
+    if (["asking", "confirming", "closing"].includes(micStatus)) voice.cancel();
+    narrator.stop();
     busy = true;
     voice.resetPhase();
     lockControls(true);
@@ -657,6 +726,7 @@
           showVictory();
         }
       }
+      guide({ extra: action === "move" && previous === game.active && game.players.length > 1 });
       return true;
     } finally {
       busy = false;
@@ -664,30 +734,41 @@
       lockControls(false);
     }
   }
+  document.addEventListener("click", event => {
+    if (event.isTrusted && sound) narrator.unlock();
+  }, { capture: true, once: true });
   $("play-button").onclick = () =>
     game.phase === "won" ? showVictory() : command(game.phase);
   $("story-voice-off").onclick = () => voice.cancel();
   $("voice-settings").onclick = () => {
     voice.cancel();
+    narrator.stop();
     settings.show(voice.supported);
   };
   voiceButton.addEventListener("click", (event) => {
     if (!event.isTrusted) return;
-    if (voice.active) voice.cancel();
+    if (voice.active) { voice.cancel(); narrator.stop(); }
     else if (!voice.supported) settings.show(false);
-    else if (canSpeak()) voice.start();
+    else startVoice();
   });
-  modal.addEventListener("close", renderVoice);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) voice.cancel();
+  modal.addEventListener("close", () => {
+    if (game.phase === "won") narrator.stop();
     renderVoice();
   });
-  window.addEventListener("pagehide", () => voice.cancel());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      voice.cancel();
+      if (!arrival.open) narrator.stop();
+    }
+    renderVoice();
+  });
+  window.addEventListener("pagehide", () => { voice.cancel(); narrator.stop(); });
   $("rules-button").onclick = showRules;
   $("new-game").onclick = () => setup(true);
   $("edit-players").onclick = () => setup(game.phase === "won");
   function toggleSound() {
     sound = !sound;
+    if (!sound) narrator.stop();
     try {
       localStorage.setItem("pimpa.suono", sound ? "1" : "0");
     } catch {}
@@ -695,11 +776,10 @@
   }
   $("sound-button").onclick = () => {
     toggleSound();
-    if (sound)
-      chirp([
-        [440, 0, 0.1],
-        [600, 0.13, 0.14],
-      ]);
+    if (sound) {
+      if (voice.active && canSpeak()) guide();
+      else if (!busy) narrator.play(["musica"]);
+    }
   };
   $("inspect-cells").onclick = () => {
     modalHeading("Esplora le caselle");

@@ -60,6 +60,14 @@ try {
       }
     }
   }
+  for (const [phrase, expected] of [["aiuto", "repeat"], ["ripeti", "repeat"], ["basta", "stop"]]) {
+    const parts = clips(speak(phrase));
+    assert.equal(parts.length, 1, phrase);
+    for (const phase of ["roll", "move", "continue"]) {
+      assert.equal(await recognize(parts[0], phase), expected, phrase + " / " + phase);
+      cases++;
+    }
+  }
   for (const phrase of ["ciao mamma", "non tirare il dado", "non andare", "non muovere la pedina",
     "non voglio giocare", "ho fame", "guarda la macchina", "mi dai una mela", "come stai oggi"]) {
     const parts = clips(speak(phrase));
