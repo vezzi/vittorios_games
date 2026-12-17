@@ -590,6 +590,8 @@
     const host = $("scene");
     const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     overlay.classList.add("travel-route");
+    const backward = numbers.at(-1) < numbers[0];
+    overlay.classList.toggle("backward", backward);
     overlay.setAttribute("aria-hidden", "true");
     overlay.innerHTML = '<path class="route-shadow"/><path class="route-dots"/><g><path d="M0 4 8 -14" stroke="#225a52" stroke-width="3"/><circle cx="11" cy="-24" r="15"/><text x="11" y="-24"></text></g>';
     const [shadow, dots, pin] = overlay.children;
@@ -604,7 +606,7 @@
       });
       const [sx, sy] = points[0];
       const [ex, ey] = points.at(-1);
-      const arc = Math.min(95, Math.hypot(ex - sx, ey - sy) * .27);
+      const arc = Math.min(95, Math.hypot(ex - sx, ey - sy) * .27) * (backward ? .5 : 1);
       const line = flying
         ? `M${sx},${sy} Q${(sx + ex) / 2},${(sy + ey) / 2 - arc} ${ex},${ey}`
         : "M" + points.map(point => point.join(",")).join(" L");
@@ -622,6 +624,8 @@
   async function travel(player, landed, target) {
     const onFoot = PimpaStories.travelsOnFoot(landed);
     const direction = Math.sign(target - landed);
+    const backward = direction < 0;
+    const motion = { flight: !onFoot, backward };
     const steps = onFoot
       ? Array.from({ length: Math.abs(target - landed) }, (_, i) => landed + (i + 1) * direction)
       : [target];
@@ -629,16 +633,25 @@
     table.revealPath(route);
     table.highlight(target);
     const clearRoute = traceRoute(route, !onFoot);
-    $("dice-caption").textContent = `${player.name} va al ${target}!`;
+    $("dice-caption").textContent = backward
+      ? `${player.name} torna alla casella ${target}.`
+      : `${player.name} va al ${target}!`;
+    $("dice-hint").textContent = backward
+      ? `Indietro di ${landed - target} caselle…`
+      : "Segui il volo della pedina!";
     try {
+      if (backward) {
+        chirp([[440, 0, .22], [349, .17, .24], [294, .36, .34]]);
+        if (!reduced()) await pause(450);
+      }
       if (onFoot) {
         for (const n of steps) {
-          await table.hop(player.id, n, reduced() ? 0 : 230);
-          chirp([[290 + n * 8, 0, .07]]);
+          await table.hop(player.id, n, reduced() ? 0 : 285, motion);
+          if (!reduced()) chirp([[220 + (n - target) * 13, 0, .11]]);
         }
       } else {
-        chirp([[390, 0, .13], [550, .12, .18], [720, .28, .24]]);
-        await table.hop(player.id, target, reduced() ? 0 : 1350, true);
+        if (!backward) chirp([[390, 0, .13], [550, .12, .18], [720, .28, .24]]);
+        await table.hop(player.id, target, reduced() ? 0 : 1350, motion);
       }
       await pause(460);
     } finally {

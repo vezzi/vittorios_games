@@ -263,14 +263,17 @@
           ).finished;
         setDie(value);
       },
-      async hop(id, n, duration, flight = false) {
+      async hop(id, n, duration, { flight, backward } = {}) {
         const spot = pieces.get(id);
         spot.style.transitionDuration = duration + "ms";
         position(spot, spotAt(id, n));
         if (duration) {
           const upright = "rotateX(var(--stand-angle))";
-          const frame = height => ({ transform: `translate(-50%, -100%) translateZ(${height}px) ${upright}` });
-          await spot.animate([frame(0), frame(flight ? 95 : 18), frame(0)],
+          const frame = (height, tilt = 0) => ({
+            transform: `translate(-50%, -100%) translateZ(${height}px) ${upright} rotate(${tilt}deg)`,
+          });
+          const lift = (flight ? 95 : 18) * (backward ? .48 : 1);
+          await spot.animate([frame(0), frame(lift, backward ? 9 : 0), frame(0)],
             { duration, easing: "ease-in-out" }).finished;
         }
       },

@@ -1322,6 +1322,25 @@ body {
 #story-stage[data-cell="9"] #story-actor, #story-stage[data-cell="20"] #story-actor { height: 39%; left: 19%; }
 #story-prop { position: absolute; z-index: 5; left: 34%; top: 46%; width: 15%; height: 22%; transform-origin: center; }
 #story-prop[data-prop="bush"] { left: 59%; top: auto; bottom: 1%; width: 33%; height: 45%; }
+/* The sign and its destination stay legible with motion and sound turned off. */
+#arrival.backward, .travel-route.backward { --return-ink: #8b4030; }
+#arrival.backward { border-color: #673329; }
+#arrival.backward .story-head { background: var(--return-ink); }
+#arrival.backward .story-token, #arrival.backward #story-symbol { color: #673329; }
+#arrival.backward .story-outcome { color: var(--return-ink); }
+.story-back-sign {
+  position: absolute; z-index: 6; left: 55%; top: 5%; width: 27%; height: 24%;
+  display: flex; align-items: center; justify-content: center; padding-left: 4%;
+  font: 800 min(5.6vw, 6dvh, 1.65rem)/1 var(--display); color: #fff3d0;
+  filter: drop-shadow(0 2px 0 #673329) drop-shadow(0 3px 3px #4f261b55);
+}
+.story-back-sign::before, .story-back-sign::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  clip-path: polygon(0 50%, 20% 0, 100% 2%, 99% 100%, 20% 99%);
+  background: #fff3d0;
+}
+.story-back-sign::after { inset: 3px 4px; background: var(--return-ink); }
+.story-back-sign .icon { stroke-width: 3; }
 .story-copy { padding: 14px 18px 4px; }
 #story-line { font: 800 clamp(1.12rem, 4.7vw, 1.45rem)/1.2 var(--display); }
 .story-outcome { gap: 8px; margin-top: 8px; min-height: 36px; font-weight: 700; }
@@ -1352,6 +1371,10 @@ body {
 .route-shadow { stroke: #23554a8c; stroke-width: 5px; }
 .route-dots { stroke: #ffe093; stroke-width: 4px; stroke-dasharray: 1 9; }
 .travel-route circle { fill: #225a52; stroke: #ffdfa0; stroke-width: 3px; }
+.travel-route.backward .route-shadow { stroke: #673329c9; }
+.travel-route.backward .route-dots { stroke: #ffdfb5; stroke-dasharray: 6 8; }
+.travel-route.backward g path { stroke: var(--return-ink); }
+.travel-route.backward circle { fill: var(--return-ink); stroke: #fff3d0; }
 .travel-route text {
   text-anchor: middle; dominant-baseline: central; fill: #fff6dc;
   font: 800 16px var(--display);

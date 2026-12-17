@@ -40,7 +40,7 @@ La partita si salva nel browser. Per riprenderla, usa lo stesso browser e lo ste
 1. Premi **Modifica** per scegliere le pedine e i nomi dei giocatori. La narratrice chiama **Vittorio**, **Papà** (anche **Papa**) e **Mamma** con la voce del gioco. Per gli altri nomi personalizzati usa una voce italiana locale del dispositivo. Se manca, dice «Tocca a te!» e mostra il nome sullo schermo. Lascia il campo vuoto per usare il nome della pedina.
 2. Quando tocca a te, di’ «dado» oppure premi **Lancia il dado** o il dado rosso.
 3. Di’ «vai» oppure premi **Muovi** o tocca la pedina. Conta i passi con la narratrice. Segui le frecce da un numero al successivo. La fascia bianca separa i giri della spirale. Alla fine dei passi si apre la casella. Con **Pausa** puoi fermare la scena e con **Rivedi** puoi guardarla di nuovo.
-4. Segui quello che fa il tuo personaggio. Sulla 29 la strega gli porge una caramella, poi la pedina vola fino alla 5. Il gioco prosegue da solo. Puoi anche premere **Vola al 5** per partire subito. Vince chi raggiunge la maga.
+4. Segui quello che fa il tuo personaggio. Un cartello con la freccia all’indietro e tre note discendenti segnalano un ritorno. Dalla 16 torni alla 12, dalla 20 all’11 (e salti un turno) e dalla 29 alla 5. Il gioco prosegue da solo. Puoi anche premere **Torna al 5** per partire subito dalla strega. Vince chi raggiunge la maga.
 5. **Trova pedina** avvicina la visuale a chi è di turno. In **Esplora le caselle** puoi sfogliare il percorso e premere **Guarda sul tavolo** per ritrovare una casella sulla plancia. Il pulsante **Ripristina la prospettiva** torna alla vista d’insieme.
 
 ### Comandi vocali

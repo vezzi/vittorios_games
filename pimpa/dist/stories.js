@@ -27,13 +27,13 @@
     11: "La ragnatela ti trattiene qui.",
     12: "Eccoti nella caverna!",
     14: "Il fantasma ti invita al castello.",
-    16: "L’orco ti prende per mano.",
+    16: "Oh, no… L’orco ti riporta nella caverna.",
     18: "La maga fa apparire un dado per te.",
-    20: "Il ragno Peppino cammina con te.",
+    20: "Uffa… Peppino ti riporta alla ragnatela.",
     22: "Il portone del castello è aperto!",
     25: "Arriva il drago! Prendi il dado per scappare.",
     27: "La zucca ride e ti fa volare!",
-    29: "Vittorio, guarda! La strega ti porge una caramella.",
+    29: "Ops… La caramella della strega fa volare all’indietro.",
     30: "Sali sulla nave del pirata.",
     31: "La maga ti accoglie. Hai vinto!",
   };
@@ -47,21 +47,19 @@
       button: "Continua",
       symbol: "footprint",
     };
-    if (typeof effect === "number") {
-      const fly = !walkers.includes(n);
-      const verb = fly ? "Vola" : "Cammina";
-      story.cue =
-        effect === PimpaGame.finish
-          ? "Vola fino all’arrivo!"
-          : effect < n
-            ? `Torna alla casella ${effect}.`
-            : `Vai alla casella ${effect}.`;
-      if (n === 29) story.cue = "E adesso, tieniti forte… si vola fino alla casella 5!";
-      story.button =
-        effect === PimpaGame.finish
-          ? "Vola all’arrivo"
-          : `${verb} al ${effect}`;
-      story.symbol = "trail";
+    if (typeof effect === "number" && effect < n) {
+      Object.assign(story, {
+        cue: `Torna ${walkers.includes(n) ? "indietro " : ""}alla casella ${effect}. Coraggio!`,
+        button: effect === 11 ? "Torna all’11" : `Torna al ${effect}`,
+        symbol: "back",
+      });
+    } else if (typeof effect === "number") {
+      const finish = effect === PimpaGame.finish;
+      Object.assign(story, {
+        cue: finish ? "Vola fino all’arrivo!" : `Vai alla casella ${effect}.`,
+        button: finish ? "Vola all’arrivo" : `Vola al ${effect}`,
+        symbol: "trail",
+      });
     } else if (effect === "skip") {
       Object.assign(story, {
         cue: "Riposa per un turno.",
@@ -97,10 +95,37 @@
     ],
     guide: [
       "none",
-      "translate(24%,-5%)",
-      "translate(48%,0)",
-      "translate(66%,-7%)",
-      "translate(81%,0)",
+      "translate(15%,-3%)",
+      "translate(30%,0)",
+      "translate(43%,-3%)",
+      "translate(55%,0)",
+    ],
+    // Hesitate, take two reluctant steps, then straighten up for the next turn.
+    shuffle: [
+      "none",
+      "translateX(6%) rotate(6deg)",
+      "translateY(4%) rotate(-10deg)",
+      "translateY(4%) rotate(-10deg)",
+      "translate(-8%,-2%) rotate(-7deg)",
+      "translate(-16%,2%) rotate(-9deg)",
+      "translate(-24%,-2%) rotate(-5deg)",
+      "translate(-32%,0) rotate(-2deg)",
+    ],
+    dismay: [
+      "none",
+      "none",
+      "translate(-5%,-5%) rotate(-5deg)",
+      "none",
+      "translateY(4%) rotate(-11deg)",
+      "translateY(4%) rotate(-11deg)",
+      "rotate(-3deg)",
+    ],
+    sign: [
+      "translate(50%,-145%) rotate(10deg)",
+      "translate(30%,0) rotate(-7deg)",
+      "translate(21%,-6%) rotate(4deg)",
+      "translate(-3%,0) rotate(-4deg)",
+      "rotate(-2deg)",
     ],
     fly: [
       "none",
@@ -167,9 +192,9 @@
     ],
     scurry: [
       "none",
-      "translateX(15%) rotate(-9deg)",
-      "translateX(35%) rotate(8deg)",
-      "translateX(54%) rotate(-6deg)",
+      "translateX(9%) rotate(-9deg)",
+      "translateX(18%) rotate(8deg)",
+      "translateX(26%) rotate(-6deg)",
     ],
   };
   // [encounter actor, player's reaction, optional prop, prop movement]
@@ -182,13 +207,13 @@
     11: ["net", "hide"],
     12: ["nod", "walk"],
     14: ["flutter", "receive", "key", "give"],
-    16: ["guide", "walk"],
+    16: ["guide", "shuffle"],
     18: ["nod", "receive", "dice", "toss"],
-    20: ["scurry", "walk"],
+    20: ["scurry", "shuffle"],
     22: ["nod", "walk"],
     25: ["flutter", "jump", "dice", "toss"],
     27: ["fly", "lift"],
-    29: ["nod", "receive", "caramella", "give"],
+    29: ["nod", "dismay", "caramella", "give"],
     30: ["sway", "climb"],
     31: ["nod", "jump", "star", "give"],
   };
@@ -228,6 +253,16 @@
       replay = byId("story-replay");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     stage.dataset.cell = n;
+    const backward = story.symbol === "back";
+    dialog.classList.toggle("backward", backward);
+    let sign;
+    if (backward) {
+      sign = document.createElement("span");
+      sign.className = "story-back-sign";
+      sign.innerHTML = icon("back");
+      sign.append(document.createTextNode(effect));
+      stage.append(sign);
+    }
     byId("story-number").textContent = n;
     byId("story-player").textContent = player.name;
     byId("story-title").textContent = story.title;
@@ -330,12 +365,12 @@
       pause.innerHTML = icon(paused ? "play" : "skip");
       pause.append(document.createTextNode(paused ? "Riprendi" : "Pausa"));
     }
-    function animate(node, motion) {
+    function animate(node, motion, duration = 1900, delay = 220) {
       if (!motion) return;
       const frames = motions[motion].map((transform) => ({ transform }));
       const animation = node.animate(reduced ? [frames.at(-1)] : frames, {
-        duration: reduced ? 0 : 1900,
-        delay: reduced ? 0 : 220,
+        duration: reduced ? 0 : duration,
+        delay: reduced ? 0 : delay,
         easing: "ease-in-out",
         fill: "both",
       });
@@ -349,8 +384,9 @@
       manuallyPaused = false;
       pause.innerHTML = icon("skip") + "Pausa";
       animate(actor, act);
-      animate(hero, reaction);
+      animate(hero, reaction, backward ? 3600 : 1900);
       animate(prop, propMotion);
+      if (sign) animate(sign, "sign", 1400, 1650);
       version++;
       telling = false;
       narrator.stop();
@@ -383,6 +419,7 @@
     version++;
     if (["story", "instruction"].includes(narrator.kind)) narrator.stop();
     animations.forEach((a) => a.cancel());
+    sign?.remove();
   }
   globalThis.PimpaStories = {
     show,

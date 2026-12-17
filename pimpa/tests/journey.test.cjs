@@ -84,6 +84,28 @@ test("un arrivo ripreso in qualsiasi fase applica la regola una volta sola", () 
   }
 });
 
+test("ogni ritorno ha un segnale proprio e conserva le regole della destinazione", () => {
+  for (const [from, to] of [[16, 12], [20, 11], [29, 5]]) {
+    const story = PimpaStories.storyFor(cells[from]);
+    assert.equal(story.symbol, "back");
+    assert.match(story.button, new RegExp("^Torna .*" + to + "$"));
+    assert.match(story.cue, new RegExp("Torna .*casella " + to + "\\. Coraggio!"));
+    assert.doesNotMatch(story.line, /Vittorio/);
+    const game = newGame();
+    game.players[0].position = from - 1;
+    roll(game, 1);
+    assert.equal(move(game).target, to);
+    assert.equal(game.players[0].skip, from === 20);
+    assert.equal(game.active, 1);
+    roll(game, 1);
+    move(game);
+    assert.equal(game.active, from === 20 ? 1 : 0);
+    assert.equal(game.players[0].skip, false);
+  }
+  for (const n of [7, 14, 27]) assert.equal(PimpaStories.storyFor(cells[n]).symbol, "trail");
+  for (const n of [2, 9, 11, 30]) assert.equal(PimpaStories.storyFor(cells[n]).symbol, "skip");
+});
+
 test("Peppino accompagna alla ragnatela e la zucca che ride arriva alla festa", () => {
   for (const [at, target] of [[20, 11], [27, 31], [29, 5]]) {
     const game = newGame([{ id: "olivia", name: "Vittorio" }]);

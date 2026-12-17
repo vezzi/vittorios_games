@@ -28,7 +28,9 @@ La [guida ai test](docs/TESTING.md) descrive i casi di errore, i tempi di attesa
 
 **In uso.** Le scene riproducono i 31 MP3 inclusi in [`assets/voce`](pimpa/dist/assets/voce), anche offline. Ogni traccia contiene la battuta e l’indicazione di gioco di `PimpaStories.storyFor()`.
 
-La narratrice è la voce B, «Fiaba giocosa». La traccia della strega è il riferimento, ricreato in locale con Qwen3-TTS VoiceDesign e seed `309`. Le altre tracce sono state generate con Qwen3-TTS Base a partire dallo stesso riferimento. Il volume è normalizzato a −19 LUFS. [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
+La narratrice è la voce B, «Fiaba giocosa». La prima registrazione della strega, creata in locale con Qwen3-TTS VoiceDesign e seed `309`, ha dato voce alle altre tracce tramite Qwen3-TTS Base. Le nuove scene di ritorno usano come riferimenti quella registrazione o la sosta della zucca sulla 9. Il volume è normalizzato a −19 LUFS. [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
+
+Le caselle 16, 20 e 29 danno un piccolo segnale di dispiacere e chiudono con «Coraggio!». La freccia e il numero restano leggibili anche a volume spento e con movimento ridotto. La destinazione conserva il proprio effetto, compreso il turno di riposo all’11.
 
 Le battute della [guida](pimpa/dist/assets/voce/guida) e le 14 soste prima identiche sono state sintetizzate sul Mac con Qwen3-TTS Base 1.7B a 4 bit, usando come riferimento la traccia sintetica originale della casella 29. I file sono MP3 mono a 24 kHz.
 

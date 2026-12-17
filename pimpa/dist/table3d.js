@@ -347,7 +347,7 @@
       }
       dirty = true;
     }
-    function hop(id, n, duration, flight = false) {
+    function hop(id, n, duration, { flight, backward } = {}) {
       const { piece, shadow } = pieces.get(id),
         from = piece.position.clone(),
         to = occupiedPoint(id, n);
@@ -362,7 +362,8 @@
         animation = {
           start: performance.now(),
           duration,
-          lift: flight ? 1.05 : 0.23,
+          lift: (flight ? 1.05 : 0.23) * (backward ? 0.48 : 1),
+          backward,
           from,
           to,
           piece,
@@ -619,7 +620,9 @@
         a.shadow.position.copy(a.piece.position);
         a.shadow.position.y = a.to.y + 0.004;
         a.piece.position.y += Math.sin(Math.PI * t) * a.lift;
-        a.piece.rotation.z = Math.sin(2 * Math.PI * t) * 0.06;
+        a.piece.rotation.z = a.backward
+          ? -Math.sin(Math.PI * t) * 0.15
+          : Math.sin(2 * Math.PI * t) * 0.06;
         if (t >= 1) {
           animation = null;
           animating--;
