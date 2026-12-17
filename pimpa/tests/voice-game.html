@@ -25,7 +25,7 @@
       win.setTimeout(() => {
         if (this.src !== current) return;
         this.onplaying?.();
-        if (mic && ["ciao.mp3", "dado.mp3", "via.mp3"].includes(name)) {
+        if (mic && ["benvenuto.mp3", "dado.mp3", "via.mp3"].includes(name)) {
           say(name === "via.mp3" ? "vai" : "dado");
         }
         this.onended?.();
@@ -74,13 +74,15 @@
     const state = () => JSON.parse(saved.get("pimpa.oca.v1"));
     await until(() => id("scene-loading").hidden, "Il tavolo non è pronto");
     id("new-game").click();
-    doc.querySelector(".roster-row input[type=text]").value = "Ada";
+    const names = doc.querySelectorAll(".roster-row input[type=text]");
+    names[0].value = "Vittorio";
+    names[1].value = "Papa";
     doc.querySelector(".setup-voice input").checked = true;
     check(starts === 0, "Ascolto avviato prima della conferma dei giocatori");
     doc.querySelector("#modal-body .primary").click();
-    check(starts === 1 && state().players[0].name === "Ada", "Avvio dalla configurazione");
+    check(starts === 1 && state().players[0].name === "Vittorio", "Avvio dalla configurazione");
     await until(ready, "Attesa del saluto");
-    check(saved.get("pimpa.suono") === "1" && heard.includes("ciao.mp3"), "La guida non ha riattivato l’audio");
+    check(saved.get("pimpa.suono") === "1" && heard.includes("benvenuto.mp3"), "Saluto personalizzato");
     say("aiuto");
     await until(ready, "Attesa del suggerimento");
     check(heard.at(-1) === "dado.mp3" && state().phase === "roll", "Suggerimento errato");
@@ -113,7 +115,7 @@
       await until(() => state().turns === turn + 1 && !id("play-button").disabled, "Fine del turno");
       check(state().players[player].position === scenes[turn].at(-1), "Destinazione errata");
     }
-    check(heard.includes("ciao.mp3") && heard.includes("tito.mp3") &&
+    check(heard.includes("vittorio.mp3") && heard.includes("papa.mp3") && !heard.includes("tito.mp3") &&
       heard.includes("seiPassi.mp3") && heard.includes("vittoria.mp3"), "Guida incompleta");
     check(state().phase === "won" && id("modal").open, "Festa di vittoria");
     check(starts === 1 && mic === null, "Il microfono deve chiudersi alla vittoria");

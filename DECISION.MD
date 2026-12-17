@@ -30,4 +30,6 @@ La [guida ai test](docs/TESTING.md) descrive i casi di errore, i tempi di attesa
 
 La narratrice è la voce B, «Fiaba giocosa». La traccia della strega è il riferimento, ricreato in locale con Qwen3-TTS VoiceDesign e seed `309`. Le altre tracce sono state generate con Qwen3-TTS Base a partire dallo stesso riferimento. Il volume è normalizzato a −19 LUFS. [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
 
-Le 37 battute della [guida](pimpa/dist/assets/voce/guida) e le 14 soste prima identiche sono state sintetizzate sul Mac con Qwen3-TTS Base 1.7B a 4 bit, usando come riferimento la traccia sintetica della casella 29. I file sono MP3 mono a 24 kHz. Questa scelta mantiene la stessa voce per tutta la partita e permette di giocare offline senza eseguire un modello di sintesi né pagare per ogni frase. La sintesi del browser interviene solo se il lettore non riesce a riprodurre la traccia.
+Le battute della [guida](pimpa/dist/assets/voce/guida) e le 14 soste prima identiche sono state sintetizzate sul Mac con Qwen3-TTS Base 1.7B a 4 bit, usando come riferimento la traccia sintetica originale della casella 29. I file sono MP3 mono a 24 kHz.
+
+Il nome scelto per la partita determina l’annuncio del turno. Per i nomi delle pedine, Vittorio, Papà e Mamma ci sono registrazioni incluse. Per gli altri nomi la guida usa esclusivamente una voce italiana che il browser identifica come locale. Se manca o non risponde, la registrazione «Tocca a te!» accompagna il nome sullo schermo. Il nome libero non entra in un URL o nella richiesta di riconoscimento vocale.

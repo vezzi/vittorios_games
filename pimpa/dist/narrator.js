@@ -19,6 +19,9 @@
     "colombina": "Tocca a Colombina!",
     "olivia": "È il turno di Olivia!",
     "vittorio": "Vittorio, tocca a te!",
+    "papa": "Papà, tocca a te!",
+    "mamma": "Mamma, tocca a te!",
+    "turno": "Tocca a te!",
     "dado": "Di’ dado!",
     "lancio": "Facciamo rotolare il dado?",
     "tocca": "Tocca ancora a te!",
@@ -42,6 +45,19 @@
     "seiPassi": "Uno, due, tre, quattro, cinque, sei!"
   };
   const faces = ["uno", "due", "tre", "quattro", "cinque", "sei"];
+  const recordedNames = new Map([
+    ["vittorio", "vittorio"], ["papà", "papa"], ["papa", "papa"], ["mamma", "mamma"],
+  ]);
+  function turnName(player) {
+    const name = player.name.trim().normalize("NFC");
+    const key = name.toLocaleLowerCase("it");
+    if (recordedNames.has(key)) return recordedNames.get(key);
+    for (const [id, character] of Object.entries(PimpaGame.characters)) {
+      if (character.name.toLocaleLowerCase("it") === key) return id;
+    }
+    // Never use a player's free text as a file name or send it to a network voice.
+    return { text: `${name}, tocca a te!`, localOnly: true };
+  }
   function prompt(game, { handsFree, welcome, retry, extra, repeat } = {}) {
     if (game.phase === "won") return ["vittoria"];
     if (retry) return [game.phase === "roll" ? "aiuto" : "muovi"];
@@ -51,8 +67,11 @@
       return result;
     }
     const player = game.players[game.active];
-    const who = player.name.trim().toLowerCase() === "vittorio" ? "vittorio" : player.id;
-    if (welcome && game.turns === 0) return [who === "vittorio" ? "benvenuto" : "ciao"];
+    const who = turnName(player);
+    if (welcome && game.turns === 0) {
+      if (who === "vittorio") return ["benvenuto"];
+      if (who === player.id) return ["ciao"];
+    }
     const result = [extra ? "tocca" : who];
     if (handsFree) result.push(!repeat && game.turns % 3 === 2 ? "lancio" : "dado");
     return result;
@@ -63,6 +82,8 @@
     function unlock() {
       if (primed || current) return;
       primed = true;
+      // Some browsers populate the device voice list asynchronously.
+      browser.speechSynthesis?.getVoices?.();
       // Prime the same element on a gesture, even if the die is still rolling.
       audio.src = "assets/voce/guida/dado.mp3";
       audio.muted = true;
@@ -89,6 +110,9 @@
       changed?.();
       previous.resolve(completed);
     }
+    function recording(key) {
+      return { src: "assets/voce/guida/" + key + ".mp3", text: lines[key] };
+    }
     function advance(job) {
       if (job !== current) return;
       clear();
@@ -108,15 +132,22 @@
         clear();
         job.fallback = true;
         const synth = browser.speechSynthesis;
-        if (!synth || !browser.SpeechSynthesisUtterance) return next();
+        const voice = synth?.getVoices?.().find(v => v.localService && /^it(-|$)/i.test(v.lang));
+        function unavailable() {
+          if (!active()) return;
+          if (clip.localOnly) job.clips.unshift(recording("turno"));
+          next();
+        }
+        if (!synth || !browser.SpeechSynthesisUtterance || (clip.localOnly && !voice)) return unavailable();
         const line = job.utterance = new browser.SpeechSynthesisUtterance(clip.text);
         line.lang = "it-IT";
-        const voice = synth.getVoices?.().find(v => v.localService && v.lang.startsWith("it"));
         if (voice) line.voice = voice;
-        line.onend = line.onerror = next;
-        timer = browser.setTimeout(next, 12000);
-        try { synth.speak(line); } catch { next(); }
+        line.onend = next;
+        line.onerror = unavailable;
+        timer = browser.setTimeout(unavailable, clip.localOnly ? 6000 : 12000);
+        try { synth.speak(line); } catch { unavailable(); }
       }
+      if (clip.localOnly) return fallback();
       job.resume = () => {
         if (!active()) return;
         job.paused = false;
@@ -135,8 +166,7 @@
     }
     function play(keys, kind = "guide") {
       finish(false);
-      const clips = keys.map(key => typeof key === "string"
-        ? { src: "assets/voce/guida/" + key + ".mp3", text: lines[key] } : key);
+      const clips = keys.map(key => typeof key === "string" ? recording(key) : key);
       return new Promise(resolve => {
         const job = current = { clips, kind, resolve };
         changed?.();
