@@ -6,7 +6,10 @@
     tito: { name: "Tito", color: "#268bc8", light: "#dceff7" },
     colombina: { name: "Colombina", color: "#e8893f", light: "#ffecd7" },
     olivia: { name: "Olivia", color: "#d6a820", light: "#fbf0c9" },
+    armando: { name: "Armando", color: "#32875b", light: "#e1f1d7" },
+    rosita: { name: "Rosita", color: "#168d9a", light: "#cef4f1" },
   };
+  const maxPlayers = Object.keys(characters).length;
   const cells = [
     ["Partenza", "#ebac37"],
     ["", "#efb54d"],
@@ -146,7 +149,7 @@
       !game ||
       !Array.isArray(game.players) ||
       game.players.length < 1 ||
-      game.players.length > 4
+      game.players.length > maxPlayers
     )
       return false;
     const ids = new Set(game.players.map((p) => p?.id));
@@ -274,6 +277,7 @@
   }
   globalThis.PimpaGame = {
     characters,
+    maxPlayers,
     cells,
     layout,
     finish,

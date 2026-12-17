@@ -2,6 +2,7 @@
   "use strict";
   const {
     characters,
+    maxPlayers,
     cells,
     planMove,
     finish,
@@ -414,7 +415,7 @@
     modalHeading("Come si gioca");
     const steps = el("ol", "rule-steps");
     [
-      "Scegli da uno a quattro personaggi. Puoi dare a ogni giocatore il suo nome.",
+      `Scegli da 1 a ${maxPlayers} personaggi. Puoi dare a ogni giocatore il suo nome.`,
       "Quando è il tuo turno, lancia il dado. Guarda i puntini e premi “Muovi” per avanzare di altrettante caselle.",
       "Con Gioca a voce di’ «dado» per lanciare, «vai» per muovere e «ancora» per chiudere una scena. Se hai bisogno di un suggerimento, di’ «aiuto». Con «ripeti» riascolti la scena e con «basta» spegni il microfono.",
       "Sulle caselle speciali segui le istruzioni. Il gioco applica anche l’effetto della casella di destinazione e ricorda i turni da saltare.",
@@ -444,7 +445,7 @@
       el(
         "p",
         "dialog-intro",
-        "Scegli da 1 a 4 pedine. Per ciascuna puoi scrivere il nome di chi gioca.",
+        `Scegli da 1 a ${maxPlayers} pedine. Per ciascuna puoi scrivere il nome di chi gioca.`,
       ),
     );
     const form = el("div", "roster");
@@ -463,11 +464,10 @@
       input.maxLength = 24;
       input.autocomplete = "off";
       input.value = player?.name || character.name;
-      label.append(
-        el("span", "", `Nome di chi gioca con ${character.name}`),
-        input,
-      );
-      row.append(check, avatar(id), label);
+      label.append(el("span", "", `Nome per ${character.name}`), input);
+      const choice = el("label", "roster-choice");
+      choice.append(check, avatar(id));
+      row.append(choice, label);
       form.append(row);
       inputs.push({ id, check, input, row });
       check.addEventListener("change", sync);

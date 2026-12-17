@@ -18,6 +18,8 @@
     "tito": "Adesso tocca a Tito!",
     "colombina": "Tocca a Colombina!",
     "olivia": "È il turno di Olivia!",
+    "armando": "Tocca ad Armando!",
+    "rosita": "È il turno di Rosita!",
     "vittorio": "Vittorio, tocca a te!",
     "papa": "Papà, tocca a te!",
     "mamma": "Mamma, tocca a te!",

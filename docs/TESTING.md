@@ -32,6 +32,12 @@ Il riconoscitore, la sintesi vocale e l’orologio simulati permettono di provar
 
 Per provare una partita completa nel browser, servi la cartella `pimpa` (ad esempio con `python3 -m http.server 8767 --bind 127.0.0.1 --directory pimpa` su una porta libera) e apri [la prova a due giocatori](http://127.0.0.1:8767/tests/voice-game.html). Il test parte da un salvataggio in memoria con l’audio spento. Simula microfono e lettore, riproduce l’eco dei comandi e verifica il saluto, «aiuto», «ripeti», sette turni, due doppi arrivi e la chiusura del microfono alla vittoria. Spegni il server al termine.
 
+### Sei giocatori e caselle di ritorno
+
+Con lo stesso server di prova, apri [la partita a sei](http://127.0.0.1:8767/tests/roster-game.html) e ripeti con [la vista compatibile](http://127.0.0.1:8767/tests/roster-game.html?compat). La prova usa un salvataggio in memoria e l’audio spento. Controlla i ritorni di Armando, Rosita e Pimpa, la pausa, il replay, il turno perso sulla ragnatela e il passaggio da sei giocatori a uno e di nuovo a sei.
+
+Per ascoltare le registrazioni, apri [la prova manuale](http://127.0.0.1:8767/tests/roster-game.html?manual), accendi l’audio e gioca tre turni. Il dado dà sempre 1. Le pedine partono subito prima delle caselle 16, 20 e 29. Controlla che la freccia indichi rispettivamente 12, 11 e 5. Spegni il server alla fine.
+
 ## Prova sul Mac
 
 Per la verifica sul browser usa [il server vocale](../README.md#per-giocare-a-voce-sul-mac) con `node pimpa/server.mjs`. Prima di avviare il server di prova, controlla la porta con `lsof -nP -iTCP:8776 -sTCP:LISTEN`. Se è già in uso, scegli una porta libera e usa lo stesso numero nei comandi e nell’indirizzo del browser. Al termine premi **Ctrl+C** nel terminale del server di prova, anche in caso di test fallito, e ripeti il controllo sulla porta scelta per confermare che sia spento.

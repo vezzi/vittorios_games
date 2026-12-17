@@ -4,7 +4,7 @@ Giochi per Vittorio.
 
 ## Il gioco dell’oca di Pimpa
 
-Un gioco da tavolo in 3D per 1–4 persone sullo stesso schermo. La plancia illustrata segue il percorso del gioco di famiglia. Ogni arrivo apre una breve scena con la pedina di chi gioca. Il codice del gioco, il motore 3D, i caratteri e le immagini sono tutti nella cartella [pimpa/dist](pimpa/dist). Puoi giocare sul Mac anche senza connessione o account ChatGPT.
+Un gioco da tavolo in 3D per 1–6 persone sullo stesso schermo. Puoi scegliere fra Pimpa, Tito, Colombina, Olivia, Armando e la gatta Rosita. La plancia illustrata segue il percorso del gioco di famiglia. Ogni arrivo apre una breve scena con la pedina di chi gioca. Il codice del gioco, il motore 3D, i caratteri e le immagini sono tutti nella cartella [pimpa/dist](pimpa/dist). Puoi giocare sul Mac anche senza connessione o account ChatGPT.
 
 ### Per giocare a voce sul Mac
 

@@ -72,5 +72,15 @@
     }
     return inside ? n : null;
   }
-  globalThis.PimpaBoard = { width, height, left, top, cellWidth, cellHeight, tiles, art, image, center, cellAt };
+  // Offsets are fractions of a square, shared by both tabletop renderers.
+  function pawnSlot(players, player) {
+    const group = players.filter(p => p.position === player.position);
+    const i = group.findIndex(p => p.id === player.id);
+    if (group.length === 1) return { x: 0, y: 0, scale: 1 };
+    if (group.length === 2) return { x: i ? .23 : -.23, y: i ? -.13 : .12, scale: 1 };
+    if (group.length <= 4) return { x: i % 2 ? .25 : -.25, y: i < 2 ? .2 : -.23, scale: .8 };
+    const columns = i < 3 ? 3 : group.length - 3;
+    return { x: (i % 3 - (columns - 1) / 2) * .32, y: i < 3 ? .25 : -.25, scale: .53 };
+  }
+  globalThis.PimpaBoard = { width, height, left, top, cellWidth, cellHeight, tiles, art, image, center, cellAt, pawnSlot };
 })();

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Prova di sei pedine e tre ritorni</title>
+<p id="result" role="status">Partita di prova in corso…</p>
+<iframe title="Partita di prova" style="width: 96vw; height: 85vh"></iframe>
+<script src="../dist/game.js"></script>
+<script>
+  const frame = document.querySelector("iframe");
+  const result = document.getElementById("result");
+  const options = new URLSearchParams(location.search);
+  const compatible = options.has("compat");
+  const saved = new Map([["pimpa.suono", "0"]]);
+  function isolate(win) {
+    Object.defineProperty(win, "localStorage", { value: {
+      getItem: key => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+    } });
+    win.crypto.getRandomValues = bytes => bytes.fill(0);
+    if (compatible) {
+      const get = win.HTMLCanvasElement.prototype.getContext;
+      win.HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        return type.includes("webgl") ? null : get.call(this, type, ...args);
+      };
+    }
+  }
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  async function until(condition, message) {
+    const start = performance.now();
+    while (!condition()) {
+      check(performance.now() - start < 12000, message);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
+  async function run() {
+    const game = PimpaGame.newGame(Object.keys(PimpaGame.characters).map(id => ({ id, name: "" })));
+    check(game.players.length === 6, "Occorre la versione a sei pedine. Ricarica senza cache.");
+    game.active = 4;
+    game.players[4].position = 15;
+    game.players[5].position = 19;
+    game.players[0].position = 28;
+    saved.set("pimpa.oca.v1", JSON.stringify(game));
+    const url = new URL("../dist/", location.href);
+    const html = await (await fetch(url + "index.html")).text();
+    const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+    frame.srcdoc = html.replace("<head>", `<head><base href="${url}"><script>parent.isolate(window)<\/script>`);
+    await loaded;
+    const doc = frame.contentDocument;
+    const id = name => doc.getElementById(name);
+    const state = () => JSON.parse(saved.get("pimpa.oca.v1"));
+    await until(() => id("scene-loading").hidden, "Avvio del tavolo");
+    const mode = doc.querySelector(".compat-board") ? "compatibile" : "WebGL";
+    check(!compatible || mode === "compatibile", "Vista compatibile");
+    if (options.has("manual")) {
+      result.textContent = "Prova in memoria. Attiva l’audio e gioca tre turni per provare le caselle 16, 20 e 29. Il dado dà sempre 1.";
+      return;
+    }
+    const controls = frame.contentWindow.PimpaControls;
+    const scene = n => id("arrival").open && id("story-number").textContent === String(n);
+    for (const [index, from, to] of [[4, 16, 12], [5, 20, 11], [0, 29, 5]]) {
+      check(state().active === index, "Giocatore errato");
+      const player = state().players[index];
+      check(await controls.roll(), "Lancio");
+      const moving = controls.move();
+      await until(() => scene(from), "Arrivo " + from);
+      check(id("story-player").textContent === player.name, "Nome nella scena");
+      check(id("story-pawn").querySelector("img").src.endsWith("/" + player.id + ".png"), "Pedina nella scena");
+      check(doc.querySelector(".story-back-sign")?.textContent === String(to), "Cartello di ritorno");
+      id("story-pause").click();
+      check(id("story-pause").textContent === "Riprendi", "Pausa");
+      id("story-replay").click();
+      check(doc.querySelectorAll(".story-back-sign").length === 1, "Cartello duplicato");
+      id("story-next").click();
+      await until(() => doc.querySelector(".travel-route.backward"), "Percorso");
+      await until(() => scene(to), "Destinazione " + to);
+      check(!doc.querySelector(".story-back-sign, .travel-route, #arrival.backward"), "Ritorno ancora visibile");
+      id("story-next").click();
+      check(await moving && state().players[index].position === to, "Posizione finale");
+    }
+    check(state().turns === 3 && state().players[5].skip, "Penalità di Rosita");
+    id("new-game").click();
+    const boxes = doc.querySelectorAll(".roster-row input[type=checkbox]");
+    check(boxes.length === 6 && [...boxes].every(b => b.checked), "Sei scelte");
+    for (const box of [...boxes].slice(0, 5)) box.click();
+    id("modal-body").querySelector(".primary").click();
+    check(state().players.length === 1 && state().players[0].id === "rosita", "Rosita in solitaria");
+    id("edit-players").click();
+    for (const box of doc.querySelectorAll(".roster-row input[type=checkbox]:not(:checked)")) box.click();
+    id("modal-body").querySelector(".primary").click();
+    check(state().players.length === 6 && state().active === 5, "Tutti alla partenza");
+    if (mode === "compatibile") {
+      const pieces = doc.querySelectorAll(".compat-pawn");
+      check(new Set([...pieces].map(p => [p.style.left, p.style.top].join())).size === 6, "Pedine sovrapposte");
+    }
+    result.textContent = "Prova superata. Sei pedine, tre ritorni, pausa e ripresa. Vista " + mode + ".";
+  }
+  run().catch(error => { result.textContent = "Prova fallita. " + error.message; });
+</script>
+</html>

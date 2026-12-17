@@ -64,18 +64,19 @@
       board.append(spot);
       pieces.set(id, spot);
     }
-    function spotAt(id, n) {
-      const pt = coordinates.get(n),
-        group = roster.filter((p) => p.id === id || p.position === n);
-      const i = group.findIndex((p) => p.id === id);
-      return [
-        pt[0] + (group.length > 1 ? (i % 2 ? 23 : -23) : 0),
-        pt[1] + (group.length > 2 ? (i < 2 ? 18 : -18) : 0),
-      ];
-    }
-    function position(spot, [x, y]) {
-      spot.style.left = x + "px";
-      spot.style.top = y + "px";
+    function arrange(movingId, duration) {
+      let bench = 0;
+      for (const [key, spot] of pieces) {
+        const p = roster.find(player => player.id === key);
+        const slot = p && PimpaBoard.pawnSlot(roster, p);
+        const [x, y] = p ? coordinates.get(p.position) : [-43, 540 - 98 * bench++];
+        const scale = slot?.scale ?? 1;
+        spot.style.transitionDuration = (key === movingId ? duration : 0) + "ms";
+        spot.style.width = 67 * scale + "px";
+        spot.style.height = 88 * scale + "px";
+        spot.style.left = (x + (slot?.x ?? 0) * PimpaBoard.cellWidth / 2) + "px";
+        spot.style.top = (y + (slot?.y ?? 0) * PimpaBoard.cellHeight / 2) + "px";
+      }
     }
     const cube = node("button", "compat-die");
     cube.setAttribute("aria-label", "Lancia il dado");
@@ -234,16 +235,9 @@
       setView, highlight, screenPoint, revealPath,
       setDie,
       setPieces(people, id) {
-        roster = people;
+        roster = people.map(p => ({ ...p }));
         active = id;
-        let bench = 0;
-        for (const [key, spot] of pieces) {
-          const p = people.find((player) => player.id === key);
-          position(
-            spot,
-            p ? spotAt(key, p.position) : [-43, 520 - 115 * bench++],
-          );
-        }
+        arrange();
       },
       async toss(value) {
         const tilt = matchMedia("(prefers-reduced-motion:reduce)").matches
@@ -265,8 +259,8 @@
       },
       async hop(id, n, duration, { flight, backward } = {}) {
         const spot = pieces.get(id);
-        spot.style.transitionDuration = duration + "ms";
-        position(spot, spotAt(id, n));
+        roster.find(p => p.id === id).position = n;
+        arrange(id, duration);
         if (duration) {
           const upright = "rotateX(var(--stand-angle))";
           const frame = (height, tilt = 0) => ({

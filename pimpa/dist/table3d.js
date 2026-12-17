@@ -302,55 +302,45 @@
         view();
       }
     }
-    function occupiedPoint(id, n) {
-      const point = cellPoint(n);
-      const others = players
-        .filter((p) => p.position === n || p.id === id)
-        .map((p) => p.id);
-      const i = others.indexOf(id);
-      if (others.length === 2) {
-        point.x += i === 0 ? -0.25 : 0.25;
-        point.z += i === 0 ? 0.13 : -0.14;
-      }
-      if (others.length > 2) {
-        point.x += i % 2 === 0 ? -0.27 : 0.27;
-        point.z += i < 2 ? 0.21 : -0.25;
-      }
-      return point;
-    }
-    const bench = [
-      new T.Vector3(-W / 2 - 0.69, 0.006, D * 0.27),
-      new T.Vector3(-W / 2 - 0.79, 0.006, D * 0.06),
-      new T.Vector3(-W / 2 - 0.62, 0.006, -D * 0.18),
-    ];
-    function setPieces(people, active) {
-      players = people.map((p) => ({ ...p }));
-      activeId = active;
+    function arrange(movingId) {
       let waiting = 0;
+      let destination;
       for (const [id, { piece, shadow }] of pieces) {
         const p = players.find((p) => p.id === id);
-        const point = p ? occupiedPoint(id, p.position) : bench[waiting++];
-
-        piece.position.copy(point);
+        const slot = p && PimpaBoard.pawnSlot(players, p);
+        const point = p ? cellPoint(p.position)
+          : new T.Vector3(-W / 2 - .7, .006, D * (.27 - .14 * waiting++));
+        if (slot) {
+          point.x += slot.x * W * PimpaBoard.cellWidth / PimpaBoard.width;
+          point.z += slot.y * D * PimpaBoard.cellHeight / PimpaBoard.height;
+        }
         piece.rotation.y = p
           ? 0.23 + (ids.indexOf(id) % 2) * 0.14
           : 0.48 - waiting * 0.11;
-        piece.scale.setScalar(
-          p &&
-            players.filter((player) => player.position === p.position).length >
-              2
-            ? 0.74
-            : 0.93,
-        );
+        const scale = slot?.scale ?? 1;
+        piece.scale.setScalar(.93 * scale);
+        shadow.scale.set(.82 * scale, .42 * scale, 1);
+        if (id === movingId) {
+          destination = point;
+          continue;
+        }
+        piece.position.copy(point);
         shadow.position.set(point.x, point.y + 0.004, point.z);
-        shadow.visible = true;
       }
       dirty = true;
+      return destination;
+    }
+    function setPieces(people, active) {
+      players = people.map((p) => ({ ...p }));
+      activeId = active;
+      arrange();
     }
     function hop(id, n, duration, { flight, backward } = {}) {
+      // Reflow both groups without changing the saved journey before landing.
+      players.find(p => p.id === id).position = n;
       const { piece, shadow } = pieces.get(id),
         from = piece.position.clone(),
-        to = occupiedPoint(id, n);
+        to = arrange(id);
       if (!duration) {
         piece.position.copy(to);
         shadow.position.set(to.x, to.y + 0.004, to.z);

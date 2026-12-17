@@ -2,7 +2,7 @@
 
 ## Il gioco oggi
 
-Il gioco dell’oca di Pimpa è una pagina web per 1–4 giocatori sullo stesso schermo. [`pimpa/dist`](pimpa/dist) contiene la versione giocabile e i file JavaScript da modificare. Il gioco si prova aprendo [`index.html`](pimpa/dist/index.html) dal Finder o tramite un server HTTP locale. Per il riconoscimento con modello, [Gioca a voce.command](Gioca%20a%20voce.command) avvia [il server Node](pimpa/server.mjs) su 127.0.0.1 e apre il tavolo. La pagina carica gli script in ordine con `defer` e usa il motore Three.js incluso nel repository.
+Il gioco dell’oca di Pimpa è una pagina web per 1–6 giocatori sullo stesso schermo. [`pimpa/dist`](pimpa/dist) contiene la versione giocabile e i file JavaScript da modificare. Il gioco si prova aprendo [`index.html`](pimpa/dist/index.html) dal Finder o tramite un server HTTP locale. Per il riconoscimento con modello, [Gioca a voce.command](Gioca%20a%20voce.command) avvia [il server Node](pimpa/server.mjs) su 127.0.0.1 e apre il tavolo. La pagina carica gli script in ordine con `defer` e usa il motore Three.js incluso nel repository.
 
 | File | Responsabilità |
 | --- | --- |
@@ -19,6 +19,8 @@ Il gioco dell’oca di Pimpa è una pagina web per 1–4 giocatori sullo stesso 
 | [`voice-settings.js`](pimpa/dist/voice-settings.js) e [`pronunciation.js`](pimpa/dist/pronunciation.js) | Scelta del modello, prova del microfono e confronto acustico di due esempi per parola. |
 | [`server.mjs`](pimpa/server.mjs), [`recognition.mjs`](pimpa/voice/recognition.mjs) e [`local.py`](pimpa/voice/local.py) | Pagina locale, richieste di riconoscimento, processo Vosk residente e client dell’API di trascrizione. |
 | [`render_board.py`](pimpa/tools/render_board.py) | Rigenera la stampa della plancia e le texture WebGL usate all’apertura dal Finder. È uno strumento di sviluppo. |
+
+I due tavoli usano la disposizione comune di `PimpaBoard.pawnSlot`. Se cinque o sei pedine condividono la stessa casella, si dispongono su due file. Durante il movimento ogni tavolo aggiorna una copia delle posizioni. Il motore conserva il punto di partenza fino al termine del viaggio.
 
 ## Turni e salvataggi
 
