@@ -2,7 +2,6 @@
   "use strict";
   const {
     characters,
-    maxPlayers,
     cells,
     planMove,
     finish,
@@ -12,6 +11,7 @@
     move,
     editPlayers,
   } = PimpaGame;
+  const choices = Object.entries(characters);
   const $ = (id) => document.getElementById(id);
   const icons = {
     mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',
@@ -415,7 +415,7 @@
     modalHeading("Come si gioca");
     const steps = el("ol", "rule-steps");
     [
-      `Scegli da 1 a ${maxPlayers} personaggi. Puoi dare a ogni giocatore il suo nome.`,
+      `Scegli da 1 a ${choices.length} personaggi. Puoi dare a ogni giocatore il suo nome.`,
       "Quando è il tuo turno, lancia il dado. Guarda i puntini e premi “Muovi” per avanzare di altrettante caselle.",
       "Con Gioca a voce di’ «dado» per lanciare, «vai» per muovere e «ancora» per chiudere una scena. Se hai bisogno di un suggerimento, di’ «aiuto». Con «ripeti» riascolti la scena e con «basta» spegni il microfono.",
       "Sulle caselle speciali segui le istruzioni. Il gioco applica anche l’effetto della casella di destinazione e ricorda i turni da saltare.",
@@ -445,13 +445,13 @@
       el(
         "p",
         "dialog-intro",
-        `Scegli da 1 a ${maxPlayers} pedine. Per ciascuna puoi scrivere il nome di chi gioca.`,
+        `Scegli da 1 a ${choices.length} pedine. Per ciascuna puoi scrivere il nome di chi gioca.`,
       ),
     );
     const form = el("div", "roster");
     body.append(form);
     const inputs = [];
-    for (const [id, character] of Object.entries(characters)) {
+    for (const [id, character] of choices) {
       const player = game.players.find((p) => p.id === id);
       const row = el("div", "roster-row");
       const check = el("input");

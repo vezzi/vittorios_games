@@ -38,7 +38,7 @@
     if (location.protocol === "file:") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "assets/local-textures.js";
+        script.src = "assets/local-textures.js?v=20261217-1";
         script.onload = resolve;
         script.onerror = reject;
         document.head.append(script);

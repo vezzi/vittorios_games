@@ -9,6 +9,28 @@ require("../dist/board.js");
 const ids = ["pimpa", "tito", "colombina", "olivia", "armando", "rosita"];
 const roster = ids.map(id => ({ id, name: "" }));
 
+test("il tavolo statico richiede la stessa versione di regole, pedine e interfaccia", async () => {
+  const { gameServer } = await import("../server.mjs");
+  const server = gameServer({ local: { close() {} } });
+  server.address = () => ({ port: 8776 });
+  const [handler] = server.listeners("request");
+  const dist = path.resolve(__dirname, "../dist");
+  const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+  const files = ["style.css", "game.js", "board.js", "pawn3d.js", "table3d.js",
+    "table-compatible.js", "stories.js", "narrator.js", "app.js"];
+  const version = html.match(/src="game\.js(\?v=[\w.-]+)"/)?.[1];
+  assert.ok(version, "game.js deve avere un URL diverso dalla versione a quattro pedine");
+  for (const file of files) {
+    const url = file + version;
+    assert.ok(html.includes('="' + url + '"'), url);
+    // The local voice server must resolve the same URLs as the static edition.
+    const req = { method: "GET", url: "/" + url, headers: { host: "127.0.0.1:8776" } };
+    const res = { setHeader() {}, end(data) { this.data = data; } };
+    await handler(req, res);
+    assert.ok(res.data.equals(fs.readFileSync(path.join(dist, file))), url);
+  }
+});
+
 test("sei pedine, due alla prima apertura e partite precedenti ancora valide", () => {
   const { newGame, valid, editPlayers, roll, move } = PimpaGame;
   assert.deepEqual(Object.keys(PimpaGame.characters), ids);

@@ -32,6 +32,10 @@ Il riconoscitore, la sintesi vocale e l’orologio simulati permettono di provar
 
 Per provare una partita completa nel browser, servi la cartella `pimpa` (ad esempio con `python3 -m http.server 8767 --bind 127.0.0.1 --directory pimpa` su una porta libera) e apri [la prova a due giocatori](http://127.0.0.1:8767/tests/voice-game.html). Il test parte da un salvataggio in memoria con l’audio spento. Simula microfono e lettore, riproduce l’eco dei comandi e verifica il saluto, «aiuto», «ripeti», sette turni, due doppi arrivi e la chiusura del microfono alla vittoria. Spegni il server al termine.
 
+La prova a due riprende una partita dell’edizione a quattro pedine. Aprendo **Nuova partita** controlla che i nomi già scelti siano presenti, che il salvataggio resti intatto e che il limite indicato sia 6, con Armando e Rosita tra le scelte.
+
+Il server statico può riutilizzare i file della versione precedente. Quando aggiorni insieme più componenti, cambia il suffisso `?v=` in [index.html](../pimpa/dist/index.html) e nei relativi caricamenti di texture, audio e prove. Verifica la nuova partita sullo stesso indirizzo usato prima dell’aggiornamento, senza cancellare i dati del browser.
+
 ### Sei giocatori e caselle di ritorno
 
 Con lo stesso server di prova, apri [la partita a sei](http://127.0.0.1:8767/tests/roster-game.html) e ripeti con [la vista compatibile](http://127.0.0.1:8767/tests/roster-game.html?compat). La prova usa un salvataggio in memoria e l’audio spento. Controlla i ritorni di Armando, Rosita e Pimpa, la pausa, il replay, il turno perso sulla ragnatela e il passaggio da sei giocatori a uno e di nuovo a sei.

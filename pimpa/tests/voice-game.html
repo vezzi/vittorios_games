@@ -7,7 +7,15 @@
 <script>
   const frame = document.querySelector("iframe");
   const report = document.getElementById("result");
-  const saved = new Map([["pimpa.suono", "0"]]);
+  // An existing two-player save from the four-pawn edition.
+  const previous = {
+    players: [
+      { id: "tito", name: "Ada", position: 3, skip: false },
+      { id: "olivia", name: "Teo", position: 5, skip: false },
+    ],
+    active: 1, die: 2, phase: "roll", notice: "", turns: 3,
+  };
+  const saved = new Map([["pimpa.suono", "0"], ["pimpa.oca.v1", JSON.stringify(previous)]]);
   let mic, starts = 0, die = 1;
   const heard = [];
 
@@ -20,7 +28,7 @@
     // Finish each recording quickly and inject an echo of the suggested command.
     win.HTMLMediaElement.prototype.play = function() {
       const current = this.src;
-      const name = current.split("/").pop();
+      const name = new URL(current).pathname.split("/").pop();
       if (!this.muted) heard.push(name);
       win.setTimeout(() => {
         if (this.src !== current) return;
@@ -64,7 +72,7 @@
 
   async function run() {
     const url = new URL("../dist/", location.href);
-    const html = await (await fetch(url + "index.html")).text();
+    const html = await (await fetch(url + "index.html", { cache: "no-cache" })).text();
     const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
     frame.srcdoc = html.replace("<head>", `<head><base href="${url}"><script>parent.installTestDevices(window)<\/script>`);
     await loaded;
@@ -74,7 +82,15 @@
     const state = () => JSON.parse(saved.get("pimpa.oca.v1"));
     await until(() => id("scene-loading").hidden, "Il tavolo non è pronto");
     id("new-game").click();
-    const names = doc.querySelectorAll(".roster-row input[type=text]");
+    check(doc.querySelector("#modal-body .dialog-intro").textContent.startsWith("Scegli da 1 a 6 pedine."),
+      "Limite delle pedine errato");
+    const choices = [...doc.querySelectorAll(".roster-row input[type=text]")];
+    check(choices.length === 6 && choices[4].value === "Armando" && choices[5].value === "Rosita",
+      "Mancano Armando o Rosita");
+    const names = choices.filter(input => !input.disabled);
+    check(names.length === 2 && names[0].value === "Ada" && names[1].value === "Teo",
+      "I nomi della partita precedente non sono stati mantenuti");
+    check(saved.get("pimpa.oca.v1") === JSON.stringify(previous), "Aprire la finestra ha modificato la partita");
     names[0].value = "Vittorio";
     names[1].value = "Papa";
     doc.querySelector(".setup-voice input").checked = true;
@@ -115,7 +131,8 @@
       await until(() => state().turns === turn + 1 && !id("play-button").disabled, "Fine del turno");
       check(state().players[player].position === scenes[turn].at(-1), "Destinazione errata");
     }
-    check(heard.includes("vittorio.mp3") && heard.includes("papa.mp3") && !heard.includes("tito.mp3") &&
+    check(heard.includes("vittorio.mp3") && heard.includes("papa.mp3") &&
+      !heard.includes("tito.mp3") && !heard.includes("olivia.mp3") &&
       heard.includes("seiPassi.mp3") && heard.includes("vittoria.mp3"), "Guida incompleta");
     check(state().phase === "won" && id("modal").open, "Festa di vittoria");
     check(starts === 1 && mic === null, "Il microfono deve chiudersi alla vittoria");

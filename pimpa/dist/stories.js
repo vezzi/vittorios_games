@@ -334,7 +334,7 @@
     async function tell(run) {
       telling = true;
       const complete = await narrator.play([{
-        src: `assets/voce/${n}.mp3`, text: story.line + " " + story.cue,
+        src: `assets/voce/${n}.mp3?v=20261217-1`, text: story.line + " " + story.cue,
       }], "story");
       if (run !== version || !dialog.open) return;
       if (complete && handsFree() && teachContinue()) await narrator.play(["ancora"], "instruction");
