@@ -1,5 +1,9 @@
 # Guida ai test
 
+Usa esempi sintetici, fornitori simulati e salvataggi isolati. Evita credenziali reali, invio di voce infantile e sovrascrittura delle partite di famiglia. Chiudi sempre i server avviati per le prove, anche in caso di errore, e verifica che le rispettive porte siano libere.
+
+Per le anteprime locali usa il browser integrato di Codex. Per Playwright autonomo usa Chromium Headless Shell della versione corrispondente. Se manca, esegui le prove possibili nel browser integrato e indica le restanti come non eseguite. Avvia Google Chrome o Chrome for Testing solo su richiesta esplicita, anche senza interfaccia.
+
 ## Suite del gioco
 
 Esegui questo comando dalla cartella principale con Node.js.

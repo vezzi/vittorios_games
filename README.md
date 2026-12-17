@@ -2,10 +2,6 @@
 
 Giochi per Vittorio.
 
-## Overview · Il gioco di oggi e il progetto
-
-Per giocare oggi segui le istruzioni qui sotto. Il prototipo italiano resta utilizzabile dal Finder e con il lanciatore vocale. Per pianificare la piattaforma multilingue apri la [roadmap](docs/ROADMAP.md) e la [guida per Harness Builder](docs/BOOTSTRAP.md). Le edizioni desktop e cloud descritte nel piano sono in progettazione.
-
 ## Il gioco dell’oca di Pimpa
 
 Un gioco da tavolo in 3D per 1–4 persone sullo stesso schermo. La plancia illustrata segue il percorso del gioco di famiglia. Ogni arrivo apre una breve scena con la pedina di chi gioca. Il codice del gioco, il motore 3D, i caratteri e le immagini sono tutti nella cartella [pimpa/dist](pimpa/dist). Puoi giocare sul Mac anche senza connessione o account ChatGPT.
@@ -73,7 +69,7 @@ Se la barra non si muove, verifica il microfono selezionato in **Impostazioni di
 
 ### API OpenAI facoltativa
 
-Nel prototipo privato con bambini usa **Sul Mac**. Per le prove online con audio di test autorizzato, in **Prova voce → API OpenAI** un adulto può inserire una chiave API, confermare che il progetto abbia **Zero Data Retention** attivo e premere **Attiva API**. La conferma non modifica le impostazioni del progetto OpenAI. Vedi le [indicazioni di OpenAI per i minori](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance) e i [confini del prototipo](docs/CONTENT-SAFETY.md#confini-del-prototipo).
+Per giocare con i bambini usa **Sul Mac**. Per le prove online con audio di test autorizzato, in **Prova voce → API OpenAI** un adulto può inserire una chiave API, confermare che il progetto abbia **Zero Data Retention** attivo e premere **Attiva API**. La conferma non modifica le impostazioni del progetto OpenAI. Vedi le [indicazioni di OpenAI per i minori](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance).
 
 La modalità API invia brevi segmenti audio a [GPT Transcribe](https://developers.openai.com/api/docs/guides/speech-to-text) e comporta costi API. Non serve un abbonamento ChatGPT. Se la richiesta fallisce, il gioco riprova sul Mac quando Vosk è pronto. Puoi tornare a **Sul Mac** in qualsiasi momento. La scelta API vale solo per la pagina aperta.
 
@@ -85,17 +81,10 @@ Il server tiene la chiave inserita in memoria fino a **Rimuovi chiave** o allo s
 
 ## Sviluppo
 
-- [Stato e prossima azione](PROGRESS.md) e [obiettivi di prodotto](docs/PRODUCT.md).
-- [Roadmap per Harness Builder](docs/ROADMAP.md) e [tracce per le schede di ogni milestone](docs/MILESTONES.md).
-- [Architettura della piattaforma](docs/ARCHITECTURE.md), [decisioni e proposte](DECISIONS.md), [World Pack v1](docs/WORLD-PACK.md) e [sicurezza per età](docs/CONTENT-SAFETY.md).
+La cartella `pimpa/dist` contiene sia il gioco sia i sorgenti. Non svuotarla e non rigenerarla. Per i test con Node.js 22 o successivo, dalla radice esegui `node --test pimpa/tests/*.test.cjs`.
 
-### Setup e verifiche locali
+In ogni nuova copia attiva il controllo prima del commit con `git config --local core.hooksPath .githooks`. Tieni chiavi API, token e credenziali fuori dal repository, inclusi gli asset generati. Se il controllo segnala un file, verifica la corrispondenza senza stampare il valore.
 
-Per i test con Node.js 22 o successivo, dalla radice esegui `node --test pimpa/tests/*.test.cjs`. Consulta [setup e verifiche](docs/BOOTSTRAP.md) e [convenzioni del progetto](docs/STYLE.md).
-
-### Documentazione del gioco attuale
-
-- [Piano Parla](docs/plans/PARLA.md) con obiettivi, criteri di accettazione e risultati delle verifiche.
 - [Architettura](ARCHITECTURE.MD) con il funzionamento del gioco e l’integrazione dei comandi vocali.
 - [Decisioni di progetto](DECISION.MD) con le motivazioni delle scelte su avvio, regole e riconoscimento vocale.
 - [Guida ai test](docs/TESTING.md) con i comandi da eseguire e le verifiche da fare sul Mac.

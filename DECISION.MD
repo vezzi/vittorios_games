@@ -22,7 +22,7 @@ Le parole brevi e le ripetizioni riducono la difficoltà per chi sta imparando a
 
 L’alternativa esplicita usa [l’API di trascrizione OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text). Per questo gioco destinato a un bambino di tre anni l’adulto deve confermare che Zero Data Retention sia già attivo nel progetto API. Il gioco non verifica questa impostazione sul conto. Vedi le [indicazioni di OpenAI per i minori](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance). Chiave, audio e trascrizioni non entrano nei salvataggi.
 
-I casi di errore, i tempi esatti e le prove sul Mac sono nel [piano Parla](docs/plans/PARLA.md).
+La [guida ai test](docs/TESTING.md) descrive i casi di errore, i tempi di attesa e le prove sul Mac.
 
 ## La narrazione usa registrazioni pronte da riprodurre
 
